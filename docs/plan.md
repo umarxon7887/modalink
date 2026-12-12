@@ -91,3 +91,11 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] Designer: /takliflar tabs Menga mos · Hammasi · Mening javoblarim; reply dialog with AI-preselected works
 - [x] Business: /takliflar/[id] Solishtirish (subgrid-aligned cards), Kanban (@dnd-kit pointer + keyboard + "Keyingi bosqichga" button), Ro'yxat (sortable)
 - [x] Stage change → notification; "Tanlandi" → offer in_progress (chat opens in stage 5)
+
+## Stage 5 — Messages and notifications
+- [x] 0004_social.sql (follows, conversations, members, messages, posts, likes, comments, poll votes, notifications; select-only RLS; messages in supabase_realtime)
+- [x] Repo: conversations, members, messages, unread counts; chat service (openDirect, requireMember, sendMessage + notifications)
+- [x] APIs: conversations, messages (before/after paging), read, notifications (+ read)
+- [x] ChatView / MessageBubble / WorkAttachment / ConversationList; /xabarlar, /xabarlar/[id]; polling 3 s, Supabase Realtime trigger
+- [x] NotificationBell + messages link with unread totals; "Bog'lanish" dialog with "AI bilan aniqlashtirish" brief card
+- [x] "Tanlandi" → direct chat with a system message

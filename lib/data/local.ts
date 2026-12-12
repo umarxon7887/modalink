@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks, scoreWork } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Application, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -23,12 +23,15 @@ interface Db {
   offer_matches: OfferMatch[];
   notifications: Notification[];
   applications: Application[];
+  conversations: Conversation[];
+  conversation_members: ConversationMember[];
+  messages: Message[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -297,6 +300,72 @@ export const localRepo: Repo = {
       const row = mustFind(db.applications, id, "application");
       Object.assign(row, patch, { id });
       return row;
+    }),
+
+  createConversation: (c, memberIds) =>
+    write((db) => {
+      if (c.slug && db.conversations.some((x) => x.slug === c.slug)) throw Object.assign(new Error("slug"), { code: "already_exists" });
+      const row: Conversation = { ...c, id: randomUUID(), created_at: now(), last_message_at: null };
+      db.conversations.push(row);
+      for (const u of new Set(memberIds)) db.conversation_members.push({ conversation_id: row.id, user_id: u, last_read_at: now() });
+      return row;
+    }),
+  getConversation: (id) => read((db) => db.conversations.find((c) => c.id === id) ?? null),
+  getConversationBySlug: (slug) => read((db) => db.conversations.find((c) => c.slug === slug) ?? null),
+  listRooms: () => read((db) => db.conversations.filter((c) => c.kind === "room")),
+  findDirect: (a, b) =>
+    read((db) => {
+      const mine = new Set(db.conversation_members.filter((m) => m.user_id === a).map((m) => m.conversation_id));
+      return (
+        db.conversations.find(
+          (c) => c.kind === "direct" && mine.has(c.id) && db.conversation_members.some((m) => m.conversation_id === c.id && m.user_id === b),
+        ) ?? null
+      );
+    }),
+  listMemberships2: (userId) => read((db) => db.conversation_members.filter((m) => m.user_id === userId)),
+  listConversationMembers: (id) => read((db) => db.conversation_members.filter((m) => m.conversation_id === id)),
+  addConversationMember: (id, userId) =>
+    write((db) => {
+      if (!db.conversation_members.some((m) => m.conversation_id === id && m.user_id === userId)) db.conversation_members.push({ conversation_id: id, user_id: userId, last_read_at: now() });
+    }),
+  markRead: (id, userId) =>
+    write((db) => {
+      const m = db.conversation_members.find((x) => x.conversation_id === id && x.user_id === userId);
+      if (m) m.last_read_at = now();
+    }),
+  addMessage: (m) =>
+    write((db) => {
+      const row: Message = { ...m, id: randomUUID(), created_at: now() };
+      db.messages.push(row);
+      const c = db.conversations.find((x) => x.id === m.conversation_id);
+      if (c) c.last_message_at = row.created_at;
+      if (m.sender_id) {
+        const mem = db.conversation_members.find((x) => x.conversation_id === m.conversation_id && x.user_id === m.sender_id);
+        if (mem) mem.last_read_at = row.created_at;
+      }
+      return row;
+    }),
+  listMessages: (id, opts = {}) =>
+    read((db) => {
+      let list = db.messages.filter((m) => m.conversation_id === id && (!opts.before || m.created_at < opts.before) && (!opts.after || m.created_at > opts.after));
+      list = list.sort((a, b) => a.created_at.localeCompare(b.created_at));
+      return opts.after ? list : list.slice(-(opts.limit ?? 50));
+    }),
+  unreadCounts: (userId) =>
+    read((db) => {
+      const out = new Map<string, number>();
+      for (const mem of db.conversation_members.filter((m) => m.user_id === userId)) {
+        const n = db.messages.filter((m) => m.conversation_id === mem.conversation_id && m.sender_id !== userId && m.created_at > mem.last_read_at).length;
+        out.set(mem.conversation_id, n);
+      }
+      return out;
+    }),
+  listConversations: (ids) => read((db) => db.conversations.filter((c) => ids.includes(c.id))),
+  lastMessages: (ids) =>
+    read((db) => {
+      const out = new Map<string, Message>();
+      for (const m of db.messages) if (ids.includes(m.conversation_id) && (!out.get(m.conversation_id) || out.get(m.conversation_id)!.created_at < m.created_at)) out.set(m.conversation_id, m);
+      return out;
     }),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>

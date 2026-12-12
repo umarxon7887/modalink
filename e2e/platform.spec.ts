@@ -119,11 +119,56 @@ test("stage 4: designers reply with AI-picked works; business compares, moves ca
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + 60, { steps: 12 });
   await page.mouse.up();
-  await expect(page.getByTestId("column-selected").getByTestId("kanban-card")).toHaveCount(1);
+  // "Tanlandi" opens a chat with a system message (spec §4.8 / demo step 6)
+  await page.waitForURL(/\/xabarlar\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("messages")).toContainText("tanladi");
+  await page.getByLabel("Xabar matni").fill("Salom! Ertaga qo'ng'iroqlashamizmi?");
+  await page.getByRole("button", { name: "Yuborish" }).click();
+  await expect(page.getByTestId("messages")).toContainText("Ertaga qo'ng'iroqlashamizmi");
   await a11y(page);
+  await page.goto(offerUrl);
   await page.getByRole("tab", { name: "Ro'yxat" }).click();
   await expect(page.getByRole("table")).toContainText("Tanlandi");
   expect(errors).toEqual([]);
+});
+
+test("stage 5: business contacts a designer with an AI brief; messages arrive without reload; unread counts", async ({ page, browser }) => {
+  const errors = guard(page);
+  await signIn(page, "atlas-vakil@e2e.test", "business", "/takliflar");
+  await page.goto("/d/kamola-y");
+  await page.getByRole("button", { name: "Bog'lanish" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Xabar").fill("Yozgi kolleksiya uchun 3 ta minimal ko'ylak eskizi kerak");
+  await dlg.getByLabel("Byudjet (so'm, ixtiyoriy)").fill("1500000");
+  await dlg.getByRole("button", { name: "AI bilan aniqlashtirish" }).click();
+  await expect(dlg.getByTestId("contact-brief")).toBeVisible();
+  await dlg.getByRole("button", { name: "Yuborish" }).click();
+  await page.waitForURL(/\/xabarlar\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("brief-card")).toContainText("1,5 mln so'm");
+  const chatUrl = page.url();
+
+  const ctx = await browser.newContext();
+  const d = await ctx.newPage();
+  const dErrors = guard(d);
+  await signIn(d, "kamola-y@seed.modalink.local", "designer", "/xabarlar");
+  await expect(d.getByTestId("bell-count")).toBeVisible();
+  await expect(d.getByTestId("unread").first()).toHaveText("1");
+  await d.getByRole("link", { name: /Biznes Vakil/ }).click();
+  await expect(d.getByTestId("brief-card")).toBeVisible();
+  await d.getByLabel("Xabar matni").fill("Assalomu alaykum! Ishlarimdan birini biriktiraman.");
+  await d.getByRole("button", { name: "Ish biriktirish" }).click();
+  await d.getByRole("dialog", { name: "Ish biriktirish" }).locator("label").first().click();
+  await d.getByRole("button", { name: "Yuborish" }).click();
+  await expect(d.getByTestId("messages").getByTestId("work-attachment")).toBeVisible();
+  await a11y(d);
+
+  // business sees it within ~3 s, no reload
+  await expect(page).toHaveURL(chatUrl);
+  await expect(page.getByTestId("messages")).toContainText("Ishlarimdan birini biriktiraman", { timeout: 8000 });
+  await expect(page.getByTestId("messages").getByTestId("work-attachment")).toBeVisible();
+  await ctx.close();
+  expect(errors).toEqual([]);
+  expect(dErrors).toEqual([]);
 });
 
 test("stage 3: Katalog shows percent and 'nega mos' for the top results; designers mode works", async ({ page }) => {

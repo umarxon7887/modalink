@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks, scoreWork } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Application, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Application, Conversation, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -272,6 +272,79 @@ export const supabaseRepo: Repo = {
   },
   async updateApplication(id, patch) {
     return check(await db().from("applications").update(patch).eq("id", id).select("*").single()) as Application;
+  },
+
+  async createConversation(c, memberIds) {
+    const row = check(await db().from("conversations").insert(c).select("*").single()) as Conversation;
+    const ids = [...new Set(memberIds)];
+    if (ids.length) check(await db().from("conversation_members").insert(ids.map((u) => ({ conversation_id: row.id, user_id: u }))));
+    return row;
+  },
+  async getConversation(id) {
+    return check(await db().from("conversations").select("*").eq("id", id).maybeSingle()) as Conversation | null;
+  },
+  async getConversationBySlug(slug) {
+    return check(await db().from("conversations").select("*").eq("slug", slug).maybeSingle()) as Conversation | null;
+  },
+  async listRooms() {
+    return check(await db().from("conversations").select("*").eq("kind", "room")) as Conversation[];
+  },
+  async findDirect(a, b) {
+    const mine = (check(await db().from("conversation_members").select("conversation_id").eq("user_id", a)) as { conversation_id: string }[]).map((r) => r.conversation_id);
+    if (!mine.length) return null;
+    const both = check(await db().from("conversation_members").select("conversation_id").eq("user_id", b).in("conversation_id", mine)) as { conversation_id: string }[];
+    if (!both.length) return null;
+    return (check(await db().from("conversations").select("*").eq("kind", "direct").in("id", both.map((r) => r.conversation_id)).limit(1)) as Conversation[])[0] ?? null;
+  },
+  async listMemberships2(userId) {
+    return check(await db().from("conversation_members").select("*").eq("user_id", userId)) as ConversationMember[];
+  },
+  async listConversationMembers(id) {
+    return check(await db().from("conversation_members").select("*").eq("conversation_id", id)) as ConversationMember[];
+  },
+  async addConversationMember(id, userId) {
+    check(await db().from("conversation_members").upsert({ conversation_id: id, user_id: userId }, { onConflict: "conversation_id,user_id", ignoreDuplicates: true }));
+  },
+  async markRead(id, userId) {
+    check(await db().from("conversation_members").update({ last_read_at: new Date().toISOString() }).eq("conversation_id", id).eq("user_id", userId));
+  },
+  async addMessage(m) {
+    const row = check(await db().from("messages").insert(m).select("*").single()) as Message;
+    await db().from("conversations").update({ last_message_at: row.created_at }).eq("id", m.conversation_id);
+    if (m.sender_id) await db().from("conversation_members").update({ last_read_at: row.created_at }).eq("conversation_id", m.conversation_id).eq("user_id", m.sender_id);
+    return row;
+  },
+  async listMessages(id, opts = {}) {
+    let q = db().from("messages").select("*").eq("conversation_id", id);
+    if (opts.before) q = q.lt("created_at", opts.before);
+    if (opts.after) q = q.gt("created_at", opts.after);
+    const rows = check(await q.order("created_at", { ascending: false }).limit(opts.limit ?? 50)) as Message[];
+    return rows.reverse();
+  },
+  async unreadCounts(userId) {
+    const mems = await this.listMemberships2(userId);
+    const out = new Map<string, number>();
+    await Promise.all(
+      mems.map(async (m) => {
+        const { count } = await db().from("messages").select("id", { count: "exact", head: true }).eq("conversation_id", m.conversation_id).neq("sender_id", userId).gt("created_at", m.last_read_at);
+        out.set(m.conversation_id, count ?? 0);
+      }),
+    );
+    return out;
+  },
+  async listConversations(ids) {
+    if (!ids.length) return [];
+    return check(await db().from("conversations").select("*").in("id", ids)) as Conversation[];
+  },
+  async lastMessages(ids) {
+    const out = new Map<string, Message>();
+    await Promise.all(
+      ids.map(async (id) => {
+        const [m] = check(await db().from("messages").select("*").eq("conversation_id", id).order("created_at", { ascending: false }).limit(1)) as Message[];
+        if (m) out.set(id, m);
+      }),
+    );
+    return out;
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

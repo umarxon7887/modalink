@@ -1,6 +1,6 @@
 import type { SearchFilters } from "@/lib/search";
 import type { WorkSim } from "@/lib/matching";
-import type { AiJob, Application, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -80,6 +80,23 @@ export interface Repo {
   getApplication(id: string): Promise<Application | null>;
   listApplications(q: { offerId?: string; designerId?: string }): Promise<Application[]>;
   updateApplication(id: string, patch: Partial<Application>): Promise<Application>;
+
+  // ---- conversations & messages (platform §4.4) ----
+  createConversation(c: Omit<Conversation, "id" | "created_at" | "last_message_at">, memberIds: string[]): Promise<Conversation>;
+  getConversation(id: string): Promise<Conversation | null>;
+  getConversationBySlug(slug: string): Promise<Conversation | null>;
+  listRooms(): Promise<Conversation[]>;
+  findDirect(a: string, b: string): Promise<Conversation | null>;
+  listMemberships2(userId: string): Promise<ConversationMember[]>;
+  listConversationMembers(conversationId: string): Promise<ConversationMember[]>;
+  addConversationMember(conversationId: string, userId: string): Promise<void>;
+  markRead(conversationId: string, userId: string): Promise<void>;
+  addMessage(m: Omit<Message, "id" | "created_at">): Promise<Message>;
+  listMessages(conversationId: string, opts?: { before?: string; after?: string; limit?: number }): Promise<Message[]>;
+  /** unread message counts per conversation for a user (messages from others after last_read_at) */
+  unreadCounts(userId: string): Promise<Map<string, number>>;
+  listConversations(ids: string[]): Promise<Conversation[]>;
+  lastMessages(ids: string[]): Promise<Map<string, Message>>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

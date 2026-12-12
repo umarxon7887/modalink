@@ -102,3 +102,7 @@ decision, why.
     differ between Node ICU and Chrome and caused a hydration error (#418); dates use `formatDate`
     (dd.mm.yyyy, Tashkent) and money uses a fixed `formatUzs`. Designer rating shows "Yangi" until
     business reviews exist.
+29. **Realtime + polling.** Chat always polls every 3 s (`?after=`), which meets the 3-second
+    criterion in both modes; in Supabase mode a `postgres_changes` subscription on `messages`
+    triggers an immediate fetch. Realtime subscriptions use the anon key + user session, so RLS
+    (`messages_read` = members only) still applies. The bell polls every 15 s.

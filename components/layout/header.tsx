@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/ui/misc";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
+import { NotificationBell } from "./notification-bell";
 
 export interface HeaderUser {
   fullName: string;
@@ -24,6 +25,7 @@ export function Header({ user }: { user: HeaderUser | null }) {
               <span className="hidden text-footnote text-muted lg:inline" data-testid="credits">
                 Bugun {user.creditsLeft} ta bepul render qoldi
               </span>
+              <NotificationBell />
               <span className="hidden h-6 items-center rounded-full border border-separator px-2.5 text-footnote font-medium sm:inline-flex" data-testid="role-badge">
                 {user.role === "business" ? "Biznes" : "Dizayner"}
               </span>

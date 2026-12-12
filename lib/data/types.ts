@@ -207,3 +207,33 @@ export interface Application {
   final_score: number | null;
   created_at: string;
 }
+
+export interface Conversation {
+  id: string;
+  kind: "direct" | "room" | "offer";
+  slug: string | null;
+  title_uz: string | null;
+  description_uz: string | null;
+  offer_id: string | null;
+  pinned: { work_ids?: string[]; palette?: string[]; rules_uz?: string[] } | null;
+  created_by: string | null;
+  created_at: string;
+  last_message_at: string | null;
+}
+
+export interface ConversationMember {
+  conversation_id: string;
+  user_id: string;
+  last_read_at: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  kind: "text" | "work" | "brief" | "ai" | "system";
+  body: string | null;
+  work_ids: string[] | null;
+  payload: Record<string, unknown> | null;
+  created_at: string;
+}

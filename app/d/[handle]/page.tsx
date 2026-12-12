@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Avatar, Badge } from "@/components/ui/misc";
+import { ContactDialog } from "@/components/chat/contact-dialog";
 import { WorkCard } from "@/components/work-card";
+import { getCurrentProfile } from "@/lib/data/session";
 import { contactHref } from "@/lib/contact";
 import { getRepo } from "@/lib/data";
 import { toWorkCards } from "@/lib/data/dto";
@@ -24,6 +26,7 @@ export default async function ProfilePage({ params }: PageProps<"/d/[handle]">) 
   const summary = profile.style_summary;
   const contact = contactHref(profile.contact_url);
   const ready = profile.open_to.length > 0;
+  const viewer = await getCurrentProfile().catch(() => null);
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-6 md:py-12">
@@ -49,11 +52,14 @@ export default async function ProfilePage({ params }: PageProps<"/d/[handle]">) 
           </p>
           {ready && <p className="mt-2 text-footnote text-muted">Ochiq: {profile.open_to.map((o) => OPEN[o] ?? o).join(", ")}</p>}
         </div>
-        {contact && (
-          <a href={contact} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "primary", size: "lg" }))}>
-            <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden /> Bog&apos;lanish
-          </a>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {contact && (
+            <a href={contact} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "secondary", size: "lg" }))}>
+              <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden /> Telegram
+            </a>
+          )}
+          {viewer?.id !== profile.id && <ContactDialog toProfileId={profile.id} toName={profile.full_name} viewerRole={viewer?.role ?? null} />}
+        </div>
       </header>
 
       {summary && summary.styles.length > 0 && (
