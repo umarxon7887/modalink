@@ -23,17 +23,20 @@ npm run dev           # http://localhost:3000
    - `ANTHROPIC_API_KEY` — console.anthropic.com
    - `FAL_KEY` — fal.ai/dashboard/keys
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase loyihasi → Settings → API
+   - `LOCAL_SESSION_SECRET` — istalgan uzun tasodifiy satr (lokal sessiya cookie imzosi)
    - `DEMO_MODE=false`
-2. Supabase: SQL Editor'da `supabase/migrations/0001_init.sql` ni ishga tushiring.
+2. Supabase: SQL Editor'da `supabase/migrations/0001_init.sql` … `0005_events.sql` ni tartib bilan ishga tushiring
+   (0002 RLS kuchaytirish, 0003 tashkilot/takliflar, 0004 xabarlar/hamjamiyat, 0005 yarmarka).
    Auth → Providers: Email (magic link) va Google'ni yoqing; Redirect URL: `http://localhost:3000/auth/callback`.
 3. Embedding funksiyasi: `supabase functions deploy embed` (Supabase CLI).
-4. `npm run seed` — seed ma'lumotlar Supabase'ga yoziladi.
+4. `npm run seed` — Studio + platforma seed (5 biznes, 6 taklif, 9 javob, tanlov, xonalar, yarmarka) Supabase'ga yoziladi.
+5. Haqiqiy kalitlar bilan smoke test: bitta brief → moslar → javob → solishtirish zanjirini qo'lda o'tkazing.
 
 ## Tekshiruvlar
 
 ```bash
 npm test              # Vitest: kredit, palitra, zod sxema, style_summary, qidiruv
-npm run e2e           # Playwright: to'liq demo zanjiri DEMO_MODE bilan (Google Chrome kerak)
+npm run e2e           # Playwright: 16 ta test, jumladan 5 daqiqalik to'liq platforma demosi va xavfsizlik (Chrome kerak)
 npm run build && npm run check:keys   # brauzer bundle'ida kalit nomlari yo'qligini tekshiradi
 ```
 

@@ -118,3 +118,10 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] lib/fair.ts rules + backtracking planner (tests); events repo with atomic "book if free"
 - [x] /yarmarka, /yarmarka/[slug]: hero + InfoPills, register as designer / business stand (12 slots), stats, businesses grid, AI "shu 3 biznes" with reasons and SlotPicker, "Uchrashuvlarni band qilish", my meetings, program
 - [x] Booking notifications to designer and business; seed event with 5 businesses × 12 slots
+
+## Stage 9 — Seed, security, full demo
+- [x] Seed tuned for the 5-minute demo (Atlas offer, 9 responses, contest voters, fair)
+- [x] e2e/security.spec.ts (draft file access, role guards, vote limits, local login guard) + tests/ssrf.test.ts
+- [x] e2e/00-full-demo.spec.ts: Studio → brief → matches + "nega mos" → reply → compare → select → chat → vote → fair booking
+- [x] primary-hover token darkened for AA; components.md, README updated
+- [ ] Real-key smoke test (needs owner's keys — decisions #17)

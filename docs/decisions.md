@@ -118,3 +118,7 @@ decision, why.
 33. **`ApiError` lives in `lib/api-error.ts`** so server libraries (AI, matching, seed) do not import the
     session/Next navigation code. Header background is 95 % opaque (was translucent) — muted nav text
     failed contrast over dark heroes.
+34. **Stage 9:** `--color-primary-hover` darkened to #0064CC (white text AA on hover). Security behaviour is
+    pinned by e2e (draft files, role guards, vote limits, local login 404 in prod) and vitest (SSRF).
+    Cuts per spec §9 order: AI Mixer, PDF export (browser print CSS instead), colour filter, view tracking,
+    logo upload, "3 works" onboarding step. Never cut: offer → matching + "why it fits" → response → compare.

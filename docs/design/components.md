@@ -21,3 +21,21 @@ Type: `text-large-title … text-footnote` (13px minimum). Radius:
 | CompareSlider | studio/render-panel.tsx | before/after | keyboard arrows (library) |
 | Avatar | ui/misc.tsx | image / initials | alt or role=img + label |
 | Badge, AiLabel | ui/misc.tsx | Qoralama, Nashr qilingan, Ishga tayyor, AI, "AI · N-variant" | text, not colour only |
+
+## Platform components (platform spec §8)
+
+| Component | File | Notes |
+| --- | --- | --- |
+| MatchBadge, WhyFit, AiSummaryBar | platform/match.tsx | purple; badge always shows the number; AI text rendered as plain text |
+| OfferCard | offers/offer-card.tsx | type badge, title, price · deadline · place, tags, match + action at `mt-auto` |
+| ApplicationCompareCard | offers/responses-view.tsx | `grid-rows-subgrid` so rows align across cards |
+| KanbanBoard | offers/responses-view.tsx | @dnd-kit pointer + keyboard (column-jump getter) + "Keyingi bosqichga o'tkazish" |
+| ChatView, MessageBubble, WorkAttachment, ConversationList | chat/*.tsx | aria-live polite; polling 3 s + Realtime; unread badge |
+| PostCard, PollPost | community/post-card.tsx | like, one-level comments, poll percentages |
+| NotificationBell | layout/notification-bell.tsx | popover, Esc/click-outside, unread count |
+| OrgHeader, StatCard | org/*.tsx | logo or initials, verified badge, equal-width stats |
+| InfoPill, VoteButton, JudgeSelect, ScoreBar | community/contest.tsx | ≤3 votes, 1–10 judging |
+| SlotPicker | fair/fair-actions.tsx | radiogroup of 10-minute slots |
+| RoleCard | platform/role-card.tsx | "Men dizaynerman" / "Men biznesman" |
+
+Colour rule (decisions #15): blue = non-AI actions, purple = AI, green = only availability states. `primary-hover` #0064CC for AA.

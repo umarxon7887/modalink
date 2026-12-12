@@ -32,6 +32,8 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     channel: process.env.PW_CHANNEL === "chromium" ? undefined : "chrome",
     trace: "off",
+    actionTimeout: 30_000,
+    navigationTimeout: 30_000,
   },
   webServer: {
     command: `npx next build && npx next start -p ${PORT}`,

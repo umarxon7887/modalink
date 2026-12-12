@@ -62,8 +62,8 @@ const RESPONSES = [
   { h: "nilufar-x", price: 2_500_000, days: 10, msg: "Xorazm naqshlarini zamonaviy ko'ylakka ko'chiraman." },
   { h: "kamola-y", price: 2_200_000, days: 9, msg: "Bel chizig'i va proporsiyaga e'tibor beraman." },
   { h: "sevara-m", price: 2_000_000, days: 10, msg: "Pastel ranglar va zig'ir bilan yengil bahor kolleksiyasi." },
-  { h: "jasur-n", price: 2_400_000, days: 8, msg: "Konstruktor sifatida eskiz bilan birga lekalo tayyorlab beraman." },
-  { h: "otabek-s", price: 1_800_000, days: 7, msg: "Grafik naqsh va milliy motivlarni aralashtirgan variantlar." },
+  { h: "jasur-n", price: 1_500_000, days: 6, msg: "Konstruktor sifatida eskiz bilan birga lekalo tayyorlab beraman." },
+  { h: "otabek-s", price: 2_100_000, days: 9, msg: "Grafik naqsh va milliy motivlarni aralashtirgan variantlar." },
 ];
 
 const ROOMS = [
@@ -132,7 +132,8 @@ async function main() {
     const w = worksOf(d.id)[0];
     if (w) entries.push(await repo.createApplication({ offer_id: contest.id, designer_id: d.id, message_uz: "Tanlov uchun ishim.", price_uzs: null, days: null, work_ids: [w.id] }));
   }
-  for (const [i, v] of [...designers.values()].entries()) {
+  // the demo designer (Shahzoda) keeps her 3 votes for the live demo
+  for (const [i, v] of [...designers.values()].filter((x) => x.handle !== "shahzoda-a").entries()) {
     const picks = entries.filter((e) => e.designer_id !== v.id).filter((_, j) => (i + j) % 3 === 0).slice(0, 3);
     for (const e of picks) await repo.addVote({ offer_id: contest.id, application_id: e.id, voter_id: v.id });
   }
