@@ -8,6 +8,6 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/files/[...path]
   const file = await repo.readFile(path.map(decodeURIComponent).join("/"));
   if (!file) return new Response("Not found", { status: 404 });
   return new Response(new Uint8Array(file.bytes), {
-    headers: { "Content-Type": file.contentType, "Cache-Control": "private, max-age=31536000, immutable" },
+    headers: { "Content-Type": file.contentType, "Cache-Control": "private, no-cache" },
   });
 }

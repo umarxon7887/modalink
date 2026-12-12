@@ -1,0 +1,109 @@
+"use client";
+import type Konva from "konva";
+import { useEffect, useRef, useState } from "react";
+import { Image as KImage, Layer, Line, Rect, Stage } from "react-konva";
+import { garmentSvg } from "@/lib/demo-art/garment";
+import { useEditor } from "@/lib/editor/store";
+
+export const SKETCH_SIZE = 1024;
+
+/** Module-level exporter so the prompt bar can grab the drawing as PNG (canvas → /sketch). */
+let exporter: (() => Promise<Blob | null>) | null = null;
+export const exportSketch = () => (exporter ? exporter() : Promise.resolve(null));
+
+function useHtmlImage(src: string | null) {
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!src) return setImg(null);
+    const i = new window.Image();
+    i.crossOrigin = "anonymous";
+    i.onload = () => setImg(i);
+    i.src = src;
+  }, [src]);
+  return img;
+}
+
+export default function SketchCanvas({ backgroundUrl, size }: { backgroundUrl: string | null; size: number }) {
+  const stageRef = useRef<Konva.Stage>(null);
+  const drawing = useRef(false);
+  const { tool, penSize, strokes, template, addStroke, extendStroke } = useEditor();
+  const bg = useHtmlImage(backgroundUrl);
+  const tplUrl = template ? `data:image/svg+xml;utf8,${encodeURIComponent(garmentSvg({ garment: template, colors: [] }, "template"))}` : null;
+  const tpl = useHtmlImage(tplUrl);
+  const scale = size / SKETCH_SIZE;
+  const canDraw = tool === "pen" || tool === "eraser";
+
+  useEffect(() => {
+    exporter = () =>
+      new Promise((resolve) => {
+        const stage = stageRef.current;
+        if (!stage) return resolve(null);
+        stage.toBlob({ pixelRatio: 1 / scale, mimeType: "image/png", callback: (b) => resolve(b) });
+      });
+    return () => {
+      exporter = null;
+    };
+  }, [scale]);
+
+  const pos = () => {
+    const p = stageRef.current?.getPointerPosition();
+    return p ? { x: p.x / scale, y: p.y / scale } : null;
+  };
+
+  // fit the background image inside the square
+  let bgBox = { x: 0, y: 0, w: SKETCH_SIZE, h: SKETCH_SIZE };
+  if (bg) {
+    const r = Math.min(SKETCH_SIZE / bg.width, SKETCH_SIZE / bg.height);
+    bgBox = { w: bg.width * r, h: bg.height * r, x: (SKETCH_SIZE - bg.width * r) / 2, y: (SKETCH_SIZE - bg.height * r) / 2 };
+  }
+
+  return (
+    <Stage
+      ref={stageRef}
+      width={size}
+      height={size}
+      scaleX={scale}
+      scaleY={scale}
+      style={{ cursor: canDraw ? "crosshair" : "default", touchAction: "none" }}
+      onPointerDown={() => {
+        if (!canDraw) return;
+        const p = pos();
+        if (!p) return;
+        drawing.current = true;
+        addStroke({ tool: tool as "pen" | "eraser", size: tool === "eraser" ? penSize * 6 : penSize, points: [p.x, p.y, p.x + 0.1, p.y] });
+      }}
+      onPointerMove={() => {
+        if (!drawing.current) return;
+        const p = pos();
+        if (p) extendStroke(p.x, p.y);
+      }}
+      onPointerUp={() => {
+        drawing.current = false;
+      }}
+      onPointerLeave={() => {
+        drawing.current = false;
+      }}
+    >
+      <Layer listening={false}>
+        <Rect width={SKETCH_SIZE} height={SKETCH_SIZE} fill="#FFFFFF" />
+      </Layer>
+      <Layer>
+        {bg && <KImage image={bg} x={bgBox.x} y={bgBox.y} width={bgBox.w} height={bgBox.h} listening={false} />}
+        {tpl && <KImage image={tpl} width={SKETCH_SIZE} height={SKETCH_SIZE} listening={false} />}
+        {strokes.map((s, i) => (
+          <Line
+            key={i}
+            points={s.points}
+            stroke="#1D1D1F"
+            strokeWidth={s.size}
+            lineCap="round"
+            lineJoin="round"
+            tension={0.4}
+            globalCompositeOperation={s.tool === "eraser" ? "destination-out" : "source-over"}
+            listening={false}
+          />
+        ))}
+      </Layer>
+    </Stage>
+  );
+}
