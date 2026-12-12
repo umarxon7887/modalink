@@ -12,15 +12,15 @@ let exporter: (() => Promise<Blob | null>) | null = null;
 export const exportSketch = () => (exporter ? exporter() : Promise.resolve(null));
 
 function useHtmlImage(src: string | null) {
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState<{ src: string; img: HTMLImageElement } | null>(null);
   useEffect(() => {
-    if (!src) return setImg(null);
+    if (!src) return;
     const i = new window.Image();
     i.crossOrigin = "anonymous";
-    i.onload = () => setImg(i);
+    i.onload = () => setLoaded({ src, img: i });
     i.src = src;
   }, [src]);
-  return img;
+  return src && loaded?.src === src ? loaded.img : null;
 }
 
 export default function SketchCanvas({ backgroundUrl, size }: { backgroundUrl: string | null; size: number }) {
