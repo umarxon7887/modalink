@@ -1,0 +1,81 @@
+{
+  "tags": {
+    "style": [
+      "minimalist"
+    ],
+    "garment_type": "dress",
+    "fabric": [
+      "linen"
+    ],
+    "colors": [
+      {
+        "hex": "#EFD9CE",
+        "name_en": "beige",
+        "name_uz": "bej"
+      }
+    ],
+    "season": [
+      "summer"
+    ],
+    "occasion": [
+      "casual",
+      "office"
+    ],
+    "keywords": [
+      "summer dress",
+      "minimalist dress",
+      "linen",
+      "beige",
+      "short sleeves"
+    ]
+  },
+  "tags_uz": {
+    "style": [
+      "minimalizm"
+    ],
+    "garment_type": "ko'ylak",
+    "fabric": [
+      "zig'ir"
+    ],
+    "colors": [
+      {
+        "hex": "#EFD9CE",
+        "name_en": "beige",
+        "name_uz": "bej"
+      }
+    ],
+    "season": [
+      "yoz"
+    ],
+    "occasion": [
+      "kundalik",
+      "ofis"
+    ],
+    "keywords": [
+      "yozgi ko'ylak",
+      "minimalizm",
+      "zig'ir",
+      "bej",
+      "qisqa yeng"
+    ]
+  },
+  "title_uz": "Pastel zig'ir yozgi ko'ylak",
+  "description_uz": "Zig'ir matodan tikilgan bej ko'ylak, minimalizm uslubida. Yengil siluet va toza chiziqlar uni kundalik va ish kiyimi sifatida qulay qiladi.",
+  "advice_uz": {
+    "strengths": [
+      "Siluet aniq va eskizdagi proporsiyalar to'g'ri saqlangan.",
+      "Bej rang zig'ir mato bilan yaxshi uyg'unlashgan.",
+      "Ortiqcha detallar yo'q — kolleksiyaga qo'shish oson."
+    ],
+    "improvements": [
+      "Bel chizig'ini biroz baland qilsangiz, oyoqlar uzunroq ko'rinadi.",
+      "Yoqa yoki yeng uchiga ikkinchi rangda ingichka kant qo'shib ko'ring.",
+      "Portfolio uchun shu modelning orqa ko'rinishini ham render qiling."
+    ],
+    "business_fit": [
+      "Yozgi kolleksiya qiluvchi mahalliy brendlar",
+      "Kichik butiklar va onlayn do'konlar",
+      "Zig'ir va tabiiy mato ishlab chiqaruvchi fabrikalar"
+    ]
+  }
+}

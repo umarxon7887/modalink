@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off",
+    "typecheck": "tsc --noEmit",
+    "demo-assets": "tsx scripts/make-demo-assets.mts",
+    "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -27,6 +32,7 @@
     "react-compare-slider": "^4.0.0",
     "react-dom": "19.3.1",
     "react-konva": "^19.3.2",
+    "server-only": "^0.0.1",
     "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7",

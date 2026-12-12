@@ -1,0 +1,24 @@
+import { ApiError, handle, parseJson, requireUser } from "@/lib/api";
+import { getRepo } from "@/lib/data";
+import { ProfileInput } from "@/lib/schemas/api";
+
+/** Create or update the signed-in user's designer profile (spec §9 phase 3 form). */
+export const POST = handle(async (req: Request) => {
+  const user = await requireUser();
+  const input = await parseJson(req, ProfileInput);
+  const repo = getRepo();
+  const taken = await repo.getProfileByHandle(input.handle);
+  if (taken && taken.id !== user.id) throw new ApiError("conflict", "Bu nom band. Boshqa handle tanlang.");
+  const existing = await repo.getProfile(user.id);
+  const data = {
+    full_name: input.full_name,
+    handle: input.handle,
+    city: input.city,
+    school: input.school || null,
+    grad_year: input.grad_year ?? null,
+    contact_url: input.contact_url || null,
+    open_to: input.open_to,
+  };
+  const profile = existing ? await repo.updateProfile(user.id, data) : await repo.insertProfile({ id: user.id, ...data });
+  return Response.json({ profile });
+});

@@ -1,0 +1,80 @@
+import { z } from "zod";
+import { CITIES } from "@/lib/tags-dict";
+import { Tags } from "./analyze";
+
+const uuid = z.string().uuid();
+
+export const ProfileInput = z.object({
+  full_name: z.string().trim().min(2).max(80),
+  handle: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{2,29}$/),
+  city: z.enum(CITIES as [string, ...string[]]),
+  school: z.string().trim().max(120).optional().default(""),
+  grad_year: z.coerce.number().int().min(1990).max(2035).optional(),
+  contact_url: z.string().trim().max(200).optional().default(""),
+  open_to: z.array(z.enum(["freelance", "internship", "fulltime"])).default([]),
+});
+
+export const CreateWorkInput = z.object({ title: z.string().trim().max(80).optional() });
+
+export const PatchWorkInput = z
+  .object({
+    title: z.string().trim().min(1).max(80),
+    current_version_id: uuid.nullable(),
+    cover_version_id: uuid.nullable(),
+    story_version_ids: z.array(uuid).max(20),
+    tags_uz: Tags,
+    garment_type: z.string().max(40),
+  })
+  .partial();
+
+export const RenderInput = z.object({
+  work_id: uuid,
+  sketch_version_id: uuid,
+  description_uz: z.string().trim().max(400).default(""),
+  style: z.string().max(40).default("Minimal"),
+  garment_type: z.enum(["dress", "blouse", "pants", "skirt", "jacket", "chopon"]).default("dress"),
+});
+
+export const VariantsInput = z.object({
+  work_id: uuid,
+  base_version_id: uuid,
+  palettes: z.array(z.object({ name: z.string().max(60), hex: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).min(1).max(4) })).length(4),
+});
+
+export const EditInput = z.object({
+  work_id: uuid,
+  base_version_id: uuid,
+  mask_png: z.string().startsWith("data:image/png;base64,").max(8_000_000),
+  instruction_uz: z.string().trim().min(1).max(200),
+});
+
+export const FabricInput = z
+  .object({
+    work_id: uuid,
+    base_version_id: uuid,
+    fabric: z.string().max(40).optional(),
+    print_image: z.string().regex(/^data:image\/(png|jpeg);base64,/).max(14_000_000).optional(),
+  })
+  .refine((v) => v.fabric || v.print_image, { message: "fabric or print_image required" });
+
+export const AnalyzeInput = z.object({ work_id: uuid, version_id: uuid });
+
+export const TranslateInput = z.object({ text_uz: z.string().trim().min(1).max(400) });
+
+export const PublishInput = z.object({
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(600).default(""),
+  tags_uz: Tags.optional(),
+  cover_version_id: uuid,
+  story_version_ids: z.array(uuid).min(1).max(20),
+  visibility: z.enum(["public", "link"]),
+});
+
+export const SearchInput = z.object({
+  query_uz: z.string().trim().max(200).default(""),
+  filters: z
+    .object({ garment_type: z.string().optional(), style: z.string().optional(), city: z.array(z.string()).optional(), season: z.string().optional() })
+    .default({}),
+});
+
+export const SaveInput = z.object({ work_id: uuid });

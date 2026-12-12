@@ -1,0 +1,186 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { rankWorks } from "@/lib/search";
+import type { NewVersion, Repo } from "./repo";
+import type { AiJob, Profile, Version, Work } from "./types";
+
+/**
+ * Local JSON store for development and offline demos (docs/decisions.md #2).
+ * Single process, serialised writes. Files live in .data/files and are served by /api/files/[...path].
+ */
+interface Db {
+  profiles: Profile[];
+  works: Work[];
+  versions: Version[];
+  saves: { user_id: string; work_id: string; created_at: string }[];
+  ai_jobs: AiJob[];
+}
+
+const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
+const DB_FILE = path.join(ROOT, "db.json");
+const FILES = path.join(ROOT, "files");
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [] });
+
+let queue: Promise<unknown> = Promise.resolve();
+function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function load(): Promise<Db> {
+  try {
+    return { ...empty(), ...(JSON.parse(await fs.readFile(DB_FILE, "utf8")) as Db) };
+  } catch {
+    return empty();
+  }
+}
+async function save(db: Db) {
+  await fs.mkdir(ROOT, { recursive: true });
+  const tmp = DB_FILE + "." + process.pid + ".tmp";
+  await fs.writeFile(tmp, JSON.stringify(db));
+  await fs.rename(tmp, DB_FILE);
+}
+const read = <T>(fn: (db: Db) => T) => serial(async () => fn(await load()));
+const write = <T>(fn: (db: Db) => T) =>
+  serial(async () => {
+    const db = await load();
+    const out = fn(db);
+    await save(db);
+    return out;
+  });
+
+const now = () => new Date().toISOString();
+const byNewest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at);
+
+function mustFind<T extends { id: string }>(list: T[], id: string, what: string): T {
+  const row = list.find((r) => r.id === id);
+  if (!row) throw new Error(`${what} not found: ${id}`);
+  return row;
+}
+
+function safeFilePath(p: string) {
+  const full = path.join(FILES, p);
+  if (!full.startsWith(FILES + path.sep)) throw new Error("bad path");
+  return full;
+}
+
+const CT: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
+
+export const localRepo: Repo = {
+  kind: "local",
+
+  getProfile: (id) => read((db) => db.profiles.find((p) => p.id === id) ?? null),
+  getProfileByHandle: (h) => read((db) => db.profiles.find((p) => p.handle === h) ?? null),
+  listProfiles: (ids) => read((db) => db.profiles.filter((p) => ids.includes(p.id))),
+  insertProfile: (p) =>
+    write((db) => {
+      if (db.profiles.some((x) => x.handle === p.handle && x.id !== p.id)) throw Object.assign(new Error("handle_taken"), { code: "handle_taken" });
+      const row: Profile = {
+        avatar_url: null, city: null, school: null, grad_year: null, specialties: [], open_to: [], contact_url: null,
+        style_summary: null, credits_used_today: 0, credits_reset_at: now().slice(0, 10), role: "designer", created_at: now(),
+        ...p,
+      };
+      db.profiles = db.profiles.filter((x) => x.id !== p.id).concat(row);
+      return row;
+    }),
+  updateProfile: (id, patch) =>
+    write((db) => {
+      const row = mustFind(db.profiles, id, "profile");
+      Object.assign(row, patch, { id });
+      return row;
+    }),
+
+  createWork: (ownerId, title) =>
+    write((db) => {
+      const t = now();
+      const w: Work = {
+        id: randomUUID(), owner_id: ownerId, slug: null, title: title || "Nomsiz ish", description: null, garment_type: null,
+        status: "draft", visibility: "public", cover_version_id: null, current_version_id: null, story_version_ids: [],
+        tags: null, tags_uz: null, advice: null, embedding: null, likes_count: 0, published_at: null, created_at: t, updated_at: t,
+      };
+      db.works.push(w);
+      return w;
+    }),
+  getWork: (id) => read((db) => db.works.find((w) => w.id === id) ?? null),
+  getWorkBySlug: (slug) => read((db) => db.works.find((w) => w.slug === slug) ?? null),
+  listWorksByOwner: (ownerId, opts = {}) =>
+    read((db) =>
+      db.works
+        .filter((w) => w.owner_id === ownerId && (!opts.publishedOnly || w.status === "published") && (!opts.publicOnly || w.visibility === "public"))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+    ),
+  listPublicWorks: (limit = 200) =>
+    read((db) =>
+      db.works
+        .filter((w) => w.status === "published" && w.visibility === "public")
+        .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
+        .slice(0, limit),
+    ),
+  updateWork: (id, patch) =>
+    write((db) => {
+      const row = mustFind(db.works, id, "work");
+      Object.assign(row, patch, { id, updated_at: now() });
+      return row;
+    }),
+
+  createVersion: (v: NewVersion) =>
+    write((db) => {
+      const row: Version = { mask_path: null, is_starred: false, ...v, id: v.id ?? randomUUID(), created_at: now() };
+      db.versions.push(row);
+      return row;
+    }),
+  getVersion: (id) => read((db) => db.versions.find((v) => v.id === id) ?? null),
+  listVersions: (workId) => read((db) => db.versions.filter((v) => v.work_id === workId).sort((a, b) => a.created_at.localeCompare(b.created_at))),
+  listVersionsByIds: (ids) => read((db) => db.versions.filter((v) => ids.includes(v.id))),
+  updateVersion: (id, patch) =>
+    write((db) => {
+      const row = mustFind(db.versions, id, "version");
+      Object.assign(row, patch, { id });
+      return row;
+    }),
+
+  addSave: (userId, workId) =>
+    write((db) => {
+      if (!db.saves.some((s) => s.user_id === userId && s.work_id === workId)) db.saves.push({ user_id: userId, work_id: workId, created_at: now() });
+    }),
+  removeSave: (userId, workId) =>
+    write((db) => {
+      db.saves = db.saves.filter((s) => !(s.user_id === userId && s.work_id === workId));
+    }),
+  listSaves: (userId) => read((db) => db.saves.filter((s) => s.user_id === userId).sort(byNewest).map((s) => s.work_id)),
+
+  logAiJob: (job) =>
+    write((db) => {
+      db.ai_jobs.push({ ...job, id: randomUUID(), created_at: now() });
+      if (db.ai_jobs.length > 2000) db.ai_jobs = db.ai_jobs.slice(-2000);
+    }),
+
+  async putFile(p, bytes) {
+    const full = safeFilePath(p);
+    await fs.mkdir(path.dirname(full), { recursive: true });
+    await fs.writeFile(full, bytes);
+  },
+  async readFile(p) {
+    try {
+      const full = safeFilePath(p);
+      return { bytes: await fs.readFile(full), contentType: CT[path.extname(full).toLowerCase()] ?? "application/octet-stream" };
+    } catch {
+      return null;
+    }
+  },
+  async fileUrls(paths) {
+    return Object.fromEntries(paths.map((p) => [p, `/api/files/${p.split("/").map(encodeURIComponent).join("/")}`]));
+  },
+
+  searchWorks: ({ keywordsEn, filters, limit }) =>
+    read((db) => {
+      const city = new Map(db.profiles.map((p) => [p.id, p.city]));
+      const pub = db.works
+        .filter((w) => w.status === "published" && w.visibility === "public")
+        .map((w) => ({ ...w, city: city.get(w.owner_id) ?? null }));
+      return rankWorks(pub, keywordsEn, filters, limit);
+    }),
+};
