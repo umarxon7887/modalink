@@ -19,6 +19,8 @@ export function OrgForm() {
   const [seed, setSeed] = useState("");
   const [filling, setFilling] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [logo, setLogo] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setF((x) => ({ ...x, [k]: e.target.value, ...(k === "name" && (!x.slug || x.slug === slugify(x.name)) ? { slug: slugify(e.target.value) } : {}) }));
 
@@ -41,7 +43,13 @@ export function OrgForm() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { org } = await postJson<{ org: { slug: string } }>("/api/orgs", { ...f, founded_year: f.founded_year || undefined, tags });
+      const { org } = await postJson<{ org: { id: string; slug: string } }>("/api/orgs", { ...f, founded_year: f.founded_year || undefined, tags });
+      if (logo) {
+        const fd = new FormData();
+        fd.append("file", logo);
+        const res = await fetch(`/api/orgs/${org.id}/logo`, { method: "POST", body: fd });
+        if (!res.ok) toast.error((await res.json().catch(() => ({}))).error?.message_uz ?? "Logotip yuklanmadi");
+      }
       router.push(`/t/${org.slug}`);
       router.refresh();
     } catch (err) {
@@ -86,6 +94,34 @@ export function OrgForm() {
           <div>
             <Label htmlFor="org-size">Xodimlar</Label>
             <Input id="org-size" value={f.size} onChange={set("size")} placeholder="10–50" />
+          </div>
+        </div>
+        <div className="flex items-center gap-3 sm:col-span-2">
+          {logoPreview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoPreview} alt="Logotip ko'rinishi" className="size-14 rounded-[14px] object-cover" />
+          ) : (
+            <span aria-hidden className="grid size-14 place-items-center rounded-[14px] bg-canvas text-headline text-muted">
+              {(f.name.trim()[0] ?? "?").toUpperCase()}
+            </span>
+          )}
+          <div>
+            <Label htmlFor="org-logo">Logotip (ixtiyoriy)</Label>
+            <input
+              id="org-logo"
+              type="file"
+              accept="image/png,image/jpeg"
+              className="block text-footnote file:mr-2 file:rounded-[10px] file:border file:border-separator file:bg-surface file:px-3 file:py-1.5 file:text-footnote file:font-semibold"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                if (file && file.size > 10 * 1024 * 1024) return toast.error("Rasm 10 MB dan oshmasligi kerak.");
+                setLogo(file);
+                setLogoPreview((old) => {
+                  if (old) URL.revokeObjectURL(old);
+                  return file ? URL.createObjectURL(file) : null;
+                });
+              }}
+            />
           </div>
         </div>
         <div className="sm:col-span-2">

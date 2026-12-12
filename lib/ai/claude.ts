@@ -3,9 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError } from "@/lib/api-error";
 import { AnalyzeResult, SearchParse } from "@/lib/schemas/analyze";
-import { BestWorks, BriefResult, CollaboratorSuggestions, type ExplainCandidate, MatchExplanations, OrgAutofill, RefineResult, ResponsesSummary } from "@/lib/schemas/platform";
+import { BestWorks, BriefResult, CollaboratorSuggestions, type ExplainCandidate, MatchExplanations, OrgAutofill, PriceAdvice, RefineResult, ResponsesSummary } from "@/lib/schemas/platform";
 import { MODELS } from "./config";
-import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, COLLAB_SYSTEM, EXPLAIN_FOR_DESIGNER_SYSTEM, EXPLAIN_SYSTEM, explainUser, PICK_WORKS_SYSTEM, SUMMARIZE_SYSTEM, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
+import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, COLLAB_SYSTEM, EXPLAIN_FOR_DESIGNER_SYSTEM, EXPLAIN_SYSTEM, explainUser, PICK_WORKS_SYSTEM, PRICE_SYSTEM, SUMMARIZE_SYSTEM, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
 
 let anthropic: Anthropic | null = null;
 function client() {
@@ -158,3 +158,10 @@ export const pickBestWorks = (brief: unknown, works: unknown) =>
 
 export const suggestCollaborators = async (me: unknown, candidates: unknown) =>
   (await structured(CollaboratorSuggestions, COLLAB_SYSTEM, `User: ${JSON.stringify(me)}\n<candidates>${JSON.stringify(candidates)}</candidates>`)).items;
+
+export const suggestPrice = (input: { service: string; baseline: unknown; refs: unknown; designer: unknown }) =>
+  structured(
+    PriceAdvice,
+    PRICE_SYSTEM,
+    `Baseline: ${JSON.stringify(input.baseline)}\nDesigner: ${JSON.stringify(input.designer)}\n<request>${input.service}</request>\n<references>${JSON.stringify(input.refs)}</references>`,
+  );

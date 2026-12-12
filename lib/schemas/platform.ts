@@ -137,3 +137,6 @@ export const STAGE_UZ: Record<(typeof STAGES)[number], string> = {
 // ---- community AI (spec §5) ----
 export const CollaboratorSuggestions = z.object({ items: z.array(z.object({ id: z.string(), why_uz: z.string() })) });
 export type CollaboratorSuggestion = z.infer<typeof CollaboratorSuggestions>["items"][number];
+
+export const PriceAdvice = z.object({ price_from: z.number().int(), price_to: z.number().int(), days: z.number().int(), why_uz: z.string() });
+export type PriceAdvice = z.infer<typeof PriceAdvice>;

@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
@@ -30,6 +30,21 @@ export function ProfileEditor({
   const [busy, setBusy] = useState(false);
   const setSvc = (i: number, patch: Partial<Service>) => setV({ ...v, services: v.services.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
   const num = (s: string) => (s === "" ? null : Number(s));
+  const [pricing, setPricing] = useState<number | null>(null);
+  const [why, setWhy] = useState<Record<number, string>>({});
+
+  async function aiPrice(i: number) {
+    const title = v.services[i]?.title_uz.trim();
+    if (!title || title.length < 2) return toast.error("Avval xizmat nomini yozing.");
+    setPricing(i);
+    const res = await fetch("/api/ai/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title_uz: title }) });
+    const data = await res.json().catch(() => ({}));
+    setPricing(null);
+    if (!res.ok) return toast.error(data.error?.message_uz ?? "Narx taklif qilinmadi");
+    const a = data.advice as { price_from: number; price_to: number; days: number; why_uz: string };
+    setSvc(i, { price_from: a.price_from, price_to: a.price_to, days: a.days });
+    setWhy((w) => ({ ...w, [i]: a.why_uz }));
+  }
 
   async function save() {
     setBusy(true);
@@ -83,6 +98,16 @@ export function ProfileEditor({
                   <IconButton label="Xizmatni o'chirish" onClick={() => setV({ ...v, services: v.services.filter((_, j) => j !== i) })}>
                     <Trash2 className="size-4" strokeWidth={1.75} />
                   </IconButton>
+                  <div className="col-span-5 flex items-center gap-2">
+                    <Button size="sm" variant="ai-plain" loading={pricing === i} disabled={pricing !== null} onClick={() => aiPrice(i)}>
+                      <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden /> AI narx taklif qiladi
+                    </Button>
+                    {why[i] && (
+                      <p className="min-w-0 flex-1 text-footnote text-ink" role="status" data-testid="price-why">
+                        {why[i]}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ))}
               {v.services.length < 6 && (

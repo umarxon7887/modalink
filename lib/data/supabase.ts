@@ -249,6 +249,18 @@ export const supabaseRepo: Repo = {
     for (const r of rows) m.set(r.work_id, (m.get(r.work_id) ?? 0) + 1);
     return m;
   },
+  async recordView(workId, viewerKey, day) {
+    const { error } = await db().from("work_views").insert({ work_id: workId, viewer_key: viewerKey, day });
+    if (error?.code === "23505") return false;
+    if (error) throw new Error(error.message);
+    return true;
+  },
+  async viewCountsSince(since) {
+    const rows = check(await db().from("work_views").select("work_id").gte("day", since).limit(20000)) as { work_id: string }[];
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(r.work_id, (m.get(r.work_id) ?? 0) + 1);
+    return m;
+  },
   async listDesigners(limit = 200) {
     return check(await db().from("profiles").select("*").eq("role", "designer").order("created_at", { ascending: false }).limit(limit)) as Profile[];
   },
@@ -313,6 +325,9 @@ export const supabaseRepo: Repo = {
     await db().from("conversations").update({ last_message_at: row.created_at }).eq("id", m.conversation_id);
     if (m.sender_id) await db().from("conversation_members").update({ last_read_at: row.created_at }).eq("conversation_id", m.conversation_id).eq("user_id", m.sender_id);
     return row;
+  },
+  async getMessage(id) {
+    return check(await db().from("messages").select("*").eq("id", id).maybeSingle()) as Message | null;
   },
   async listMessages(id, opts = {}) {
     let q = db().from("messages").select("*").eq("conversation_id", id);

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/misc";
 import { toast } from "@/components/ui/toast";
+import { type ChatMessage, pushChatMessage } from "@/components/chat/chat-view";
 import { postJson } from "@/lib/editor/api";
+import { cn } from "@/lib/utils";
 
 export function JoinRoomButton({ slug }: { slug: string }) {
   const router = useRouter();
@@ -65,5 +67,59 @@ export function SharedProject({ slug, members }: { slug: string; members: { id: 
         Loyiha yaratish
       </Button>
     </form>
+  );
+}
+
+type MixWork = { id: string; title: string; cover_url: string | null };
+
+/** AI Mixer panel (spec §4.5b): pick two works, the blended result appears in the room chat. */
+export function AiMixer({ slug, works }: { slug: string; works: MixWork[] }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  if (works.length < 2) return <p className="text-footnote text-muted">Aralashtirish uchun kamida ikkita nashr qilingan ish kerak.</p>;
+  return (
+    <div className="space-y-2">
+      <fieldset>
+        <legend className="mb-1.5 text-footnote text-muted">Ikki ishni tanlang ({picked.length}/2)</legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {works.map((w) => {
+            const on = picked.includes(w.id);
+            return (
+              <label key={w.id} className={cn("relative cursor-pointer overflow-hidden rounded-[8px] border-2 focus-within:ring-2 focus-within:ring-ai", on ? "border-ai" : "border-transparent")}>
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  aria-label={`Mixer: ${w.title}`}
+                  checked={on}
+                  onChange={() => setPicked((p) => (on ? p.filter((x) => x !== w.id) : [...p, w.id].slice(-2)))}
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={w.cover_url ?? ""} alt="" className="aspect-square w-full bg-canvas object-cover" />
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <Button
+        variant="ai"
+        className="w-full"
+        loading={busy}
+        disabled={picked.length !== 2}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            const r = await postJson<{ message: ChatMessage; warning_uz?: string }>(`/api/rooms/${slug}/mix`, { work_ids: picked });
+            pushChatMessage(r.message);
+            if (r.warning_uz) toast.info(r.warning_uz);
+            setPicked([]);
+          } catch (e) {
+            toast.error((e as Error).message);
+          }
+          setBusy(false);
+        }}
+      >
+        Aralashtirish
+      </Button>
+    </div>
   );
 }

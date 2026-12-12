@@ -87,7 +87,7 @@ decision, why.
 23. **Percent normalisation.** `designer_score` is already in [0,1], so it is clamped rather than
     min-max scaled across candidates; min-max would label the weakest of 12 as 55 % and the best as
     100 % even for poor matches. Works mode uses the same mapping on per-work similarity.
-24. **Designer of the week** = most saves in the last 7 days, tie-break by total likes. View counts
+24. **Designer of the week** = most saves in the last 7 days, tie-break by total likes (superseded by #35: saves + views). View counts
     are not tracked yet (no views table in the spec); add one later if needed.
 25. **Notifications table brought forward** from 0004 to stage 3 code (repo + `lib/notify.ts`) because
     publishing an offer must notify matched designers; the SQL lands in 0004 with the bell UI in stage 5.
@@ -122,3 +122,11 @@ decision, why.
     pinned by e2e (draft files, role guards, vote limits, local login 404 in prod) and vitest (SSRF).
     Cuts per spec §9 order: AI Mixer, PDF export (browser print CSS instead), colour filter, view tracking,
     logo upload, "3 works" onboarding step. Never cut: offer → matching + "why it fits" → response → compare.
+35. **Stage 10 (second priority, the earlier cuts).** Views: `work_views` keeps one row per work/viewer/day; the
+    viewer key is a salted SHA-256 (user id, or IP + user agent + day), never raw data; owners' own views are ignored.
+    Designer of the week = saves + views (7 days). AI Mixer results live on `public/mixes/{room}/…` because both
+    sources are published works; "Yana variant" swaps silhouette/colour roles. Price advice is clamped to
+    0.5×–2× the market baseline so the model cannot invent prices. Org logos are served by `/api/orgs/[id]/logo`
+    (stable URL in both storage modes, no signed URL in `logo_url`). PDF portfolio uses `@react-pdf/renderer`
+    with Helvetica; Uzbek ʻ/ʼ are normalised to ' because WinAnsi has no such glyphs. Onboarding works are
+    published as public immediately (the page says so) so the profile and matching have data at once.

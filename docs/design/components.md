@@ -39,3 +39,6 @@ Type: `text-large-title … text-footnote` (13px minimum). Radius:
 | RoleCard | platform/role-card.tsx | "Men dizaynerman" / "Men biznesman" |
 
 Colour rule (decisions #15): blue = non-AI actions, purple = AI, green = only availability states. `primary-hover` #0064CC for AA.
+| AiMixer, MixBubble | community/room-actions.tsx, chat/chat-view.tsx | purple AI panel/message; picture is the checkbox label |
+| FirstWorks | auth/first-works.tsx | 3 upload slots, AI style summary result (role=status) |
+| ViewBeacon | work/view-beacon.tsx | one POST per page load, server dedups |

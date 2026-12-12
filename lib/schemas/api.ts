@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COLOR_FAMILY_VALUES } from "@/lib/color-family";
 import { CITIES } from "@/lib/tags-dict";
 import { Tags } from "./analyze";
 
@@ -77,6 +78,7 @@ export const SearchFiltersInput = z.object({
   city: z.array(z.string().max(40)).max(8).optional(),
   season: z.string().max(20).optional(),
   fabric: z.string().max(40).optional(),
+  color: z.enum(COLOR_FAMILY_VALUES).optional(),
   grad_year: z.number().int().min(1990).max(2035).optional(),
   ready: z.boolean().optional(),
 });

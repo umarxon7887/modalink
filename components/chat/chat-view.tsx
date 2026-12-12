@@ -1,7 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
-import { FileText, Paperclip, Send } from "lucide-react";
+import { FileText, Paperclip, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/misc";
@@ -26,6 +27,13 @@ export interface ChatMessage {
   created_at: string;
   sender: { id: string; full_name: string; avatar_url: string | null; handle: string } | null;
   works: ChatWork[];
+  mix_url?: string | null;
+}
+
+/** Other components (AI Mixer panel) push a fresh message into the open ChatView with this event. */
+export const CHAT_MESSAGE_EVENT = "modalink:chat-message";
+export function pushChatMessage(message: ChatMessage) {
+  window.dispatchEvent(new CustomEvent(CHAT_MESSAGE_EVENT, { detail: message }));
 }
 
 const time = (iso: string) => {
@@ -46,8 +54,50 @@ export function WorkAttachment({ w }: { w: ChatWork }) {
 
 type BriefPayload = { title_uz?: string; description_uz?: string; deliverables_uz?: string; budget_uzs?: number | null; deadline?: string | null };
 
+/** AI Mixer result (spec §4.5b): purple AI message with the blend and two actions. */
+function MixBubble({ m }: { m: ChatMessage }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<"open" | "again" | null>(null);
+  async function act(kind: "open" | "again") {
+    setBusy(kind);
+    try {
+      const res = await fetch(`/api/mix/${m.id}/${kind}`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error?.message_uz ?? "Natija chiqmadi");
+      if (kind === "open") return router.push(data.url);
+      if (data.warning_uz) toast.info(data.warning_uz);
+      pushChatMessage(data.message);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+    setBusy(null);
+  }
+  return (
+    <div className="max-w-[320px] rounded-[16px] border border-ai/20 bg-ai-soft p-3" data-testid="mix-result">
+      <p className="flex items-center gap-1.5 text-footnote font-semibold text-ai">
+        <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden /> AI Mixer
+      </p>
+      {m.body && <p className="mt-1 text-footnote text-ink">{m.body}</p>}
+      {m.mix_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={m.mix_url} alt={m.body ?? "AI Mixer natijasi"} className="mt-2 aspect-square w-full rounded-[10px] bg-canvas object-cover" />
+      )}
+      <div className="mt-2 flex gap-2">
+        <Button size="sm" variant="ai" loading={busy === "open"} disabled={!!busy} onClick={() => act("open")}>
+          Studio&apos;da ochish
+        </Button>
+        <Button size="sm" variant="ai-plain" loading={busy === "again"} disabled={!!busy} onClick={() => act("again")}>
+          Yana variant
+        </Button>
+      </div>
+      <span className="mt-1 block text-[13px] text-ink/75">{time(m.created_at)}</span>
+    </div>
+  );
+}
+
 /** Spec §8 MessageBubble: own messages right, others left; system messages centered; brief as a card. */
 export function MessageBubble({ m, mine }: { m: ChatMessage; mine: boolean }) {
+  if (m.kind === "ai" && m.payload?.mix) return <MixBubble m={m} />;
   if (m.kind === "system") return <p className="mx-auto max-w-[80%] rounded-full border border-separator bg-surface px-3 py-1 text-center text-footnote text-ink">{m.body}</p>;
   const brief = m.kind === "brief" ? ((m.payload?.brief as BriefPayload | undefined) ?? null) : null;
   return (
@@ -117,6 +167,16 @@ export function ChatView({ conversationId, meId, initial, myWorks, canWrite = tr
       cleanup();
     };
   }, [conversationId, fetchNew, realtime]);
+
+  useEffect(() => {
+    const onPush = (e: Event) => {
+      const msg = (e as CustomEvent<ChatMessage>).detail;
+      lastAt.current = msg.created_at > lastAt.current ? msg.created_at : lastAt.current;
+      setMessages((xs) => (xs.some((x) => x.id === msg.id) ? xs : [...xs, msg]));
+    };
+    window.addEventListener(CHAT_MESSAGE_EVENT, onPush);
+    return () => window.removeEventListener(CHAT_MESSAGE_EVENT, onPush);
+  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

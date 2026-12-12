@@ -26,7 +26,7 @@ npm run dev           # http://localhost:3000
    - `LOCAL_SESSION_SECRET` — istalgan uzun tasodifiy satr (lokal sessiya cookie imzosi)
    - `DEMO_MODE=false`
 2. Supabase: SQL Editor'da `supabase/migrations/0001_init.sql` … `0005_events.sql` ni tartib bilan ishga tushiring
-   (0002 RLS kuchaytirish, 0003 tashkilot/takliflar, 0004 xabarlar/hamjamiyat, 0005 yarmarka).
+   (0002 RLS kuchaytirish, 0003 tashkilot/takliflar, 0004 xabarlar/hamjamiyat, 0005 yarmarka, 0006 ko'rishlar).
    Auth → Providers: Email (magic link) va Google'ni yoqing; Redirect URL: `http://localhost:3000/auth/callback`.
 3. Embedding funksiyasi: `supabase functions deploy embed` (Supabase CLI).
 4. `npm run seed` — Studio + platforma seed (5 biznes, 6 taklif, 9 javob, tanlov, xonalar, yarmarka) Supabase'ga yoziladi.
@@ -36,7 +36,7 @@ npm run dev           # http://localhost:3000
 
 ```bash
 npm test              # Vitest: kredit, palitra, zod sxema, style_summary, qidiruv
-npm run e2e           # Playwright: 16 ta test, jumladan 5 daqiqalik to'liq platforma demosi va xavfsizlik (Chrome kerak)
+npm run e2e           # Playwright: 21 ta test, jumladan 5 daqiqalik to'liq platforma demosi va xavfsizlik (Chrome kerak)
 npm run build && npm run check:keys   # brauzer bundle'ida kalit nomlari yo'qligini tekshiradi
 ```
 

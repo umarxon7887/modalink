@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChatView } from "@/components/chat/chat-view";
-import { JoinRoomButton, SharedProject } from "@/components/community/room-actions";
+import { AiMixer, JoinRoomButton, SharedProject } from "@/components/community/room-actions";
 import { Card } from "@/components/ui/misc";
 import { hydrateMessages } from "@/lib/chat-hydrate";
 import { getRepo } from "@/lib/data";
@@ -78,6 +78,16 @@ export default async function RoomPage({ params }: PageProps<"/hamjamiyat/xonala
             </div>
           )}
         </Card>
+        {joined && (
+          <Card className="p-4">
+            <h2 className="text-headline">AI Mixer</h2>
+            <p className="mb-3 mt-1 text-footnote text-muted">Ikki ishni aralashtiring: birinchisining silueti, ikkinchisining rangi va matosi. Natija suhbatda chiqadi.</p>
+            <AiMixer
+              slug={slug}
+              works={[...pinnedWorks, ...myWorks.filter((w) => !pinnedWorks.some((p) => p.id === w.id))].slice(0, 9).map((w) => ({ id: w.id, title: w.title, cover_url: w.cover_url }))}
+            />
+          </Card>
+        )}
         {joined && viewer?.role === "designer" && (
           <Card className="p-4">
             <h2 className="text-headline">Birgalikdagi loyiha</h2>

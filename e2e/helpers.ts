@@ -29,6 +29,11 @@ export async function signUp(page: Page, name: string, handle: string, role: "de
   await page.getByLabel(role === "designer" ? "Ism va familiya" : "Ismingiz (tashkilot vakili)").fill(name);
   await page.getByLabel(/handle/).fill(handle);
   await page.getByRole("button", { name: "Profilni saqlash" }).click();
+  if (role === "designer") {
+    // Onboarding step 3 "3 ta ishingizni yuklang" is optional (spec §4.1).
+    await page.waitForURL(/profil\/ishlar/);
+    await page.getByRole("link", { name: "Hozircha o'tkazib yuborish" }).click();
+  }
 }
 
 /** Sign in as an existing account (seed designers: `${handle}@seed.modalink.local`). */

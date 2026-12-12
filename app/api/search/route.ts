@@ -1,3 +1,4 @@
+import { colorFamily, type ColorFamily } from "@/lib/color-family";
 import { ApiError, handle, parseJson } from "@/lib/api";
 import { parseSearchQuery } from "@/lib/ai/claude";
 import { isDemoMode, MODELS } from "@/lib/ai/config";
@@ -16,7 +17,7 @@ import { scoreWork } from "@/lib/search";
 // Same query → same parse for 10 minutes; uncached AI parses are limited to 10/min per IP (platform spec §1).
 const parseCache = new TtlCache<SearchParse>(10 * 60_000);
 
-type Filters = { garment_type?: string; style?: string; city?: string[]; season?: string; fabric?: string; grad_year?: number; ready?: boolean };
+type Filters = { garment_type?: string; style?: string; city?: string[]; season?: string; fabric?: string; color?: ColorFamily; grad_year?: number; ready?: boolean };
 
 /** "AI: menga mos" keywords: a designer's own styles; a business's open offers' tags (spec §4.2). */
 async function forMeKeywords(p: Profile | null): Promise<string[]> {
@@ -98,9 +99,10 @@ export const POST = handle(async (req: Request) => {
   }
 
   const embedding = keywords.length ? await embedText(keywords.join(", ")) : null;
-  const { fabric, grad_year, ready, ...core } = filters;
+  const { fabric, color, grad_year, ready, ...core } = filters;
   let works: Work[] = await repo.searchWorks({ embedding, keywordsEn: keywords, filters: core, limit: 96 });
   if (fabric) works = works.filter((w) => w.tags?.fabric.some((f) => f.toLowerCase().includes(fabric.toLowerCase())));
+  if (color) works = works.filter((w) => w.tags?.colors.some((c) => colorFamily(c.hex) === color));
   if (grad_year || ready) {
     const owners = new Map((await repo.listProfiles([...new Set(works.map((w) => w.owner_id))])).map((p) => [p.id, p]));
     works = works.filter((w) => {

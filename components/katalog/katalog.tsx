@@ -1,4 +1,5 @@
 "use client";
+import { COLOR_FAMILIES } from "@/lib/color-family";
 import { Bookmark, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import type { DesignerMatch } from "@/lib/match-service";
 import { CITIES, FABRICS, GARMENT_OPTIONS, SEASONS, STYLE_CHIPS } from "@/lib/tags-dict";
 import { cn } from "@/lib/utils";
 
-type Filters = { garment_type?: string; style?: string; city?: string[]; season?: string; fabric?: string; grad_year?: number; ready?: boolean };
+type Filters = { garment_type?: string; style?: string; city?: string[]; season?: string; fabric?: string; color?: string; grad_year?: number; ready?: boolean };
 type ScoredWork = WorkCardDTO & { score?: number | null; why_uz?: string | null };
 type Understood = { keywords_en: string[]; filters: Filters };
 
@@ -125,6 +126,7 @@ function CuratedBlocks({ c }: { c: Curated }) {
               <p className="truncate text-footnote text-white/85">
                 {c.designerOfWeek.profile.city}
                 {c.designerOfWeek.saves ? ` · bu hafta ${c.designerOfWeek.saves} marta saqlandi` : ""}
+                {c.designerOfWeek.views ? ` · ${c.designerOfWeek.views} ko'rish` : ""}
               </p>
             </div>
           </div>
@@ -232,10 +234,11 @@ export function Katalog({ initial, savedIds, signedIn, curated }: { initial: Wor
 
   const idle = !query && !understood && !Object.values(filters).some((v) => (Array.isArray(v) ? v.length : v));
   const count = mode === "works" ? works.length : designers.length;
-  const groups: { key: keyof Filters; label: string; items: { v: string | number; l: string }[] }[] = [
+  const groups: { key: keyof Filters; label: string; items: { v: string | number; l: string; hex?: string }[] }[] = [
     { key: "style", label: "Uslub", items: STYLE_CHIPS.map((s) => ({ v: s.en, l: s.uz })) },
     { key: "garment_type", label: "Kiyim turi", items: GARMENT_OPTIONS.map((g) => ({ v: g.en, l: g.uz })) },
     { key: "fabric", label: "Mato", items: FABRICS.map((f) => ({ v: f.en, l: f.uz })) },
+    { key: "color", label: "Rang", items: COLOR_FAMILIES.map((c) => ({ v: c.v, l: c.l, hex: c.hex })) },
     { key: "city", label: "Shahar", items: CITIES.slice(0, 6).map((c) => ({ v: c, l: c })) },
     { key: "season", label: "Mavsum", items: SEASONS.map((s) => ({ v: s.en, l: s.uz[0].toUpperCase() + s.uz.slice(1) })) },
     { key: "grad_year", label: "Tajriba", items: [2026, 2025, 2024].map((y) => ({ v: y, l: `${y}-bitiruvchi` })) },
@@ -335,6 +338,7 @@ export function Katalog({ initial, savedIds, signedIn, curated }: { initial: Wor
               const on = Array.isArray(cur) ? cur.includes(String(it.v)) : cur === it.v;
               return (
                 <Chip key={String(it.v)} selected={on} onClick={() => toggle(g.key, it.v)} className="shrink-0">
+                  {it.hex && <span aria-hidden className="mr-1 inline-block size-3 rounded-full border border-black/15 align-[-1px]" style={{ background: it.hex }} />}
                   {it.l}
                 </Chip>
               );

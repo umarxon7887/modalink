@@ -125,3 +125,13 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] e2e/00-full-demo.spec.ts: Studio → brief → matches + "nega mos" → reply → compare → select → chat → vote → fair booking
 - [x] primary-hover token darkened for AA; components.md, README updated
 - [ ] Real-key smoke test (needs owner's keys — decisions #17)
+
+## Stage 10 — Second-priority items and earlier cuts
+- [x] AI Mixer in idea rooms: two published works → fal nano-banana-2/edit (demo: procedural blend), AI chat message with "Studio'da ochish" / "Yana variant"
+- [x] "AI narx taklif qiladi" for services: market baseline (other services + responses) + Claude, clamped to the baseline
+- [x] Katalog "Rang" filter (12 colour families from tag hex)
+- [x] Work views (0006_views.sql, one per viewer per day, salted hash) → "Haftaning dizayneri" = saves + views
+- [x] Organization logo upload (256 px PNG, stable /api/orgs/[id]/logo URL)
+- [x] Onboarding step 3 "3 ta ishingizni yuklang": up to 3 photos → analysed, published, style summary filled
+- [x] Server-side PDF portfolio (@react-pdf/renderer) at /api/portfolio/[handle]
+- [x] e2e/extras.spec.ts (5 tests) + vitest for blend, price baseline, colour families

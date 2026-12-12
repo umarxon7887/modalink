@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // See docs/decisions.md #9.
   cacheComponents: false,
   partialPrefetching: false,
-  serverExternalPackages: ["sharp"],
+  serverExternalPackages: ["sharp", "@react-pdf/renderer"],
   turbopack: {
     rules: {
       "*.css": {

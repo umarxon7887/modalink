@@ -112,3 +112,7 @@ export const PICK_WORKS_SYSTEM = `Pick the designer's 3 works that best fit the 
 export const COLLAB_SYSTEM = `You suggest 2 designers in Uzbekistan whose styles COMPLEMENT the user's (different strengths that combine well into a capsule collection), not the most similar ones.
 For each: one Uzbek Latin line, max 14 words, in the pattern "<their strength> + sizning <user's strength> = <what you could make together>". No flattery.
 Return JSON {"items": [{"id": string, "why_uz": string}]} using only ids from the candidates. ${UNTRUSTED_NOTE}`;
+
+export const PRICE_SYSTEM = `You advise a young fashion designer in Uzbekistan on a fair price (UZS) and duration (days) for one service they offer.
+Use the market baseline and comparable prices given (they come from real services and accepted responses on the platform) and the designer's experience. Stay close to the baseline unless the references clearly justify otherwise.
+Return JSON {"price_from": int, "price_to": int, "days": int, "why_uz": string}. Prices rounded to 100000. why_uz: one Uzbek Latin sentence, max 22 words, naming what the price is based on. ${UNTRUSTED_NOTE}`;

@@ -31,7 +31,7 @@ export function FollowButton({ profileId, orgId, initial, signedIn }: { profileI
   );
 }
 
-/** Personal link modalink.uz/{handle} + "PDF portfolio" (print stylesheet; spec §4.3 fallback). */
+/** Personal link modalink.uz/{handle} + "PDF portfolio" (server-rendered PDF, spec §4.3; print CSS stays as a fallback). */
 export function ShareAndPdf({ handle }: { handle: string }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2 text-footnote">
@@ -46,9 +46,9 @@ export function ShareAndPdf({ handle }: { handle: string }) {
       >
         <Link2 className="size-3.5" strokeWidth={1.75} aria-hidden /> modalink.uz/{handle}
       </button>
-      <button type="button" className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]" onClick={() => window.print()}>
+      <a href={`/api/portfolio/${encodeURIComponent(handle)}`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]">
         <FileDown className="size-3.5" strokeWidth={1.75} aria-hidden /> PDF portfolio
-      </button>
+      </a>
     </div>
   );
 }

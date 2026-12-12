@@ -2,6 +2,7 @@ import { MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ViewBeacon } from "@/components/work/view-beacon";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Avatar, Badge } from "@/components/ui/misc";
 import { contactHref } from "@/lib/contact";
@@ -53,6 +54,7 @@ export default async function ProjectPage({ params }: PageProps<"/w/[slug]">) {
 
   return (
     <article className="mx-auto w-full max-w-[920px] px-4 py-8 md:px-6 md:py-12">
+      <ViewBeacon workId={work.id} />
       {cover && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={cover.image_url} alt={work.title} className="aspect-square w-full rounded-card bg-canvas object-contain shadow-card md:aspect-[4/3]" />

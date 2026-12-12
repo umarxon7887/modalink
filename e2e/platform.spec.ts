@@ -196,7 +196,7 @@ test("stage 6: profile owner adds a service, favourite work and education; other
   await page.getByRole("button", { name: "Kuzatish" }).click();
   await expect(page.getByRole("button", { name: "Kuzatilmoqda" })).toBeVisible();
   await expect(page.getByText("Kuzatuvchilar").locator("..")).toContainText("1");
-  await expect(page.getByRole("button", { name: "PDF portfolio" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "PDF portfolio" })).toHaveAttribute("href", "/api/portfolio/sevara-m");
   await expect(page.getByRole("button", { name: "Bog'lanish" })).toBeVisible();
   await a11y(page);
   expect(errors).toEqual([]);

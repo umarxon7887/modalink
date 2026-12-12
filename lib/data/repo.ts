@@ -73,6 +73,9 @@ export interface Repo {
 
   /** work_id → number of saves since `sinceIso` (Haftaning dizayneri formula). */
   saveCountsSince(sinceIso: string): Promise<Map<string, number>>;
+  /** Unique view per (work, viewer, day); returns false when already counted. */
+  recordView(workId: string, viewerKey: string, day: string): Promise<boolean>;
+  viewCountsSince(sinceDay: string): Promise<Map<string, number>>;
   listDesigners(limit?: number): Promise<Profile[]>;
 
   // ---- applications (platform §4.8) ----
@@ -92,6 +95,7 @@ export interface Repo {
   addConversationMember(conversationId: string, userId: string): Promise<void>;
   markRead(conversationId: string, userId: string): Promise<void>;
   addMessage(m: Omit<Message, "id" | "created_at">): Promise<Message>;
+  getMessage(id: string): Promise<Message | null>;
   listMessages(conversationId: string, opts?: { before?: string; after?: string; limit?: number }): Promise<Message[]>;
   /** unread message counts per conversation for a user (messages from others after last_read_at) */
   unreadCounts(userId: string): Promise<Map<string, number>>;

@@ -20,7 +20,7 @@ export default async function NewProfilePage({ searchParams }: PageProps<"/profi
     redirect(next ?? (existing.role === "business" ? "/takliflar" : "/studio"));
   }
   const suggested = (user.email?.split("@")[0] ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24).padEnd(3, "0");
-  const after = role === "business" ? "/tashkilot/yangi" : (next ?? "/studio");
+  const after = role === "business" ? "/tashkilot/yangi" : `/profil/ishlar?next=${encodeURIComponent(next ?? "/studio")}`;
   return (
     <div className="mx-auto w-full max-w-[640px] px-6 py-12">
       <StepLabel n={3} />

@@ -15,6 +15,7 @@ interface Db {
   works: Work[];
   versions: Version[];
   saves: { user_id: string; work_id: string; created_at: string }[];
+  work_views: { work_id: string; viewer_key: string; day: string }[];
   ai_jobs: AiJob[];
   organizations: Organization[];
   org_members: OrgMember[];
@@ -41,7 +42,7 @@ interface Db {
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [], posts: [], post_likes: [], post_comments: [], poll_votes: [], votes: [], judge_scores: [], events: [], event_participants: [], event_slots: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], work_views: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [], posts: [], post_likes: [], post_comments: [], poll_votes: [], votes: [], judge_scores: [], events: [], event_participants: [], event_slots: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -291,6 +292,18 @@ export const localRepo: Repo = {
       for (const sv of db.saves) if (sv.created_at >= since) m.set(sv.work_id, (m.get(sv.work_id) ?? 0) + 1);
       return m;
     }),
+  recordView: (workId, viewerKey, day) =>
+    write((db) => {
+      if (db.work_views.some((v) => v.work_id === workId && v.viewer_key === viewerKey && v.day === day)) return false;
+      db.work_views.push({ work_id: workId, viewer_key: viewerKey, day });
+      return true;
+    }),
+  viewCountsSince: (since) =>
+    read((db) => {
+      const m = new Map<string, number>();
+      for (const v of db.work_views) if (v.day >= since) m.set(v.work_id, (m.get(v.work_id) ?? 0) + 1);
+      return m;
+    }),
   listDesigners: (limit = 200) => read((db) => db.profiles.filter((p) => p.role !== "business").sort(byNewest).slice(0, limit)),
 
   createApplication: (a) =>
@@ -355,6 +368,7 @@ export const localRepo: Repo = {
       }
       return row;
     }),
+  getMessage: (id) => read((db) => db.messages.find((m) => m.id === id) ?? null),
   listMessages: (id, opts = {}) =>
     read((db) => {
       let list = db.messages.filter((m) => m.conversation_id === id && (!opts.before || m.created_at < opts.before) && (!opts.after || m.created_at > opts.after));
