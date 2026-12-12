@@ -245,7 +245,7 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-56px)] w-full max-w-[1600px] flex-col gap-3 p-3 md:p-4">
+    <div className="mx-auto flex h-[calc(100dvh-57px)] w-full max-w-[1600px] flex-col gap-3 p-3 md:p-4">
       <TopBar title={title} onTitle={setTitle} status={work.status} onShare={onShare} onPublish={() => setPublishOpen(true)} canPublish={!!result} />
 
       <div className="flex min-h-0 flex-1 gap-3">

@@ -12,7 +12,7 @@ export function NavLinks({ handle }: { handle: string | null }) {
     { href: handle ? `/d/${handle}` : "/kirish", label: "Profil" },
   ];
   return (
-    <nav aria-label="Asosiy navigatsiya" className="hidden items-center gap-1 md:flex">
+    <nav aria-label="Asosiy navigatsiya" className="order-last -mx-1 flex w-full items-center gap-1 overflow-x-auto pb-2 md:order-none md:mx-0 md:w-auto md:pb-0">
       {items.map((it) => {
         const active = pathname === it.href || (it.href !== "/" && pathname.startsWith(it.href + "/")) || pathname === it.href;
         return (
