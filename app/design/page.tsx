@@ -26,7 +26,8 @@ export default function DesignPage() {
         <p className="text-footnote text-muted">Footnote 13 (minimal)</p>
       </section>
       <section className="flex flex-wrap items-center gap-3">
-        <Button variant="primary">Render qilish</Button>
+        <Button variant="ai">Render qilish</Button>
+        <Button variant="primary">Portfolioga nashr</Button>
         <Button variant="ai">Tahlil qilish</Button>
         <Button>Ulashish</Button>
         <Button variant="plain">Bekor qilish</Button>

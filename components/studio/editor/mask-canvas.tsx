@@ -3,6 +3,7 @@ import type Konva from "konva";
 import { useEffect, useRef } from "react";
 import { Layer, Line, Stage } from "react-konva";
 import { useEditor } from "@/lib/editor/store";
+import { TOKENS } from "@/lib/tokens";
 
 export const MASK_SIZE = 1024;
 let maskExporter: (() => string | null) | null = null;
@@ -64,7 +65,7 @@ export default function MaskCanvas({ size }: { size: number }) {
             <Line
               key={i}
               points={m.points}
-              stroke="#7D3FC9"
+              stroke={TOKENS.ai}
               strokeWidth={m.size}
               lineCap="round"
               lineJoin="round"

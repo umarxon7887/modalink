@@ -54,3 +54,13 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] Motion, reduced motion, a11y labels, keyboard (Cmd/Ctrl+Z, B, Enter), mobile view-only editor
 - [x] Playwright demo chain with DEMO_MODE; key-leak check on `.next/`
 - Done when: AC10 search, QC1–QC5.
+
+# Platform build plan (modalink-platform-spec.md §9)
+
+## Stage 0 — Studio hardening
+- [x] AI daily limit enforced; search IP limit + cache
+- [x] 0002_rls_hardening.sql
+- [x] Local auth: prod 404, HMAC cookie, file ownership
+- [x] Saves rule, sharp pixel limit, variant count, eslint ignores, raw HEX → tokens
+- [x] Button colour rule (decisions #15)
+- [ ] Real-key smoke test (needs the owner's keys — decisions #17)

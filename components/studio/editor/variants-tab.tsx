@@ -47,7 +47,7 @@ export function VariantsTab({ work, result, byId, aiIndex, run, upsertVersions, 
         palettes: buildVariantPalettes(selected, custom),
       });
       upsertVersions(versions);
-      toast.success("4 ta variant tayyor");
+      toast.success(versions.length === 4 ? "4 ta variant tayyor" : `${versions.length} ta variant tayyor (qolganlari chiqmadi)`);
       if (warning_uz) toast.info(warning_uz);
     });
   }
@@ -122,12 +122,12 @@ export function VariantsTab({ work, result, byId, aiIndex, run, upsertVersions, 
             </span>
           ))}
           {custom.length < 3 && (
-            <Button size="sm" variant="plain" onClick={() => setCustom((c) => [...c, "#1F4E9C"])}>
+            <Button size="sm" variant="plain" onClick={() => setCustom((c) => [...c, PALETTES[4].hex[0]])}>
               <Plus className="size-4" strokeWidth={1.75} aria-hidden /> HEX rang
             </Button>
           )}
         </div>
-        <Button variant="primary" className="w-full" onClick={makeVariants} disabled={!!busy || (!selected.length && !custom.length)} loading={busy?.task === "variants"}>
+        <Button variant="ai" className="w-full" onClick={makeVariants} disabled={!!busy || (!selected.length && !custom.length)} loading={busy?.task === "variants"}>
           4 ta variant yaratish · 4 kredit
         </Button>
 
@@ -214,7 +214,7 @@ export function VariantsTab({ work, result, byId, aiIndex, run, upsertVersions, 
           </Button>
           {print && <span className="truncate text-footnote text-muted">{print.name}</span>}
         </div>
-        <Button variant="primary" className="w-full" onClick={applyFabric} disabled={!!busy || (!fabric && !print)} loading={busy?.task === "fabric"}>
+        <Button variant="ai" className="w-full" onClick={applyFabric} disabled={!!busy || (!fabric && !print)} loading={busy?.task === "fabric"}>
           Matoni qo&apos;llash · 1 kredit
         </Button>
       </section>

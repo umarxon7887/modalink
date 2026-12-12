@@ -7,6 +7,7 @@ import { ReactCompareSlider, ReactCompareSliderImage } from "react-compare-slide
 import { AiLabel } from "@/components/ui/misc";
 import type { VersionDTO } from "@/lib/data/types";
 import { useEditor } from "@/lib/editor/store";
+import { TOKENS } from "@/lib/tokens";
 
 const MaskCanvas = dynamic(() => import("./mask-canvas"), { ssr: false });
 
@@ -45,7 +46,7 @@ export function RenderPanel({ result, sketch, label, size }: { result: VersionDT
         compare && sketch && tool !== "brush" ? (
           <ReactCompareSlider
             aria-label="Oldin va keyin taqqoslash"
-            itemOne={<ReactCompareSliderImage src={sketch.image_url} alt="Eskiz" style={{ objectFit: "contain", background: "#fff" }} />}
+            itemOne={<ReactCompareSliderImage src={sketch.image_url} alt="Eskiz" style={{ objectFit: "contain", background: TOKENS.surface }} />}
             itemTwo={<ReactCompareSliderImage src={result.image_url} alt="Render" style={{ objectFit: "contain" }} />}
             style={{ width: size, height: size }}
           />

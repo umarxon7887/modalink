@@ -15,7 +15,7 @@ export function sniffImage(buf: Buffer): "png" | "jpeg" | null {
 export async function normaliseUpload(buf: Buffer, opts: { flattenWhite?: boolean; max?: number } = {}): Promise<Buffer> {
   if (buf.length > MAX_UPLOAD) throw new ApiError("validation", "Rasm 10 MB dan oshmasligi kerak.");
   if (!sniffImage(buf)) throw new ApiError("validation", "Faqat PNG yoki JPG rasm yuklang.");
-  let img = sharp(buf, { failOn: "error" }).rotate();
+  let img = sharp(buf, { failOn: "error", limitInputPixels: 4096 * 4096 }).rotate();
   const max = opts.max ?? 1024;
   img = img.resize(max, max, { fit: "inside", withoutEnlargement: true });
   if (opts.flattenWhite) img = img.flatten({ background: "#ffffff" });

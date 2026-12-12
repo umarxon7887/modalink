@@ -1,4 +1,4 @@
-import { handle, parseJson, requireProfile } from "@/lib/api";
+import { ApiError, handle, parseJson, requireProfile } from "@/lib/api";
 import { getRepo } from "@/lib/data";
 import { SaveInput } from "@/lib/schemas/api";
 
@@ -6,6 +6,8 @@ import { SaveInput } from "@/lib/schemas/api";
 export const POST = handle(async (req: Request) => {
   const p = await requireProfile();
   const { work_id } = await parseJson(req, SaveInput);
+  const work = await getRepo().getWork(work_id);
+  if (!work || work.status !== "published" || work.visibility !== "public") throw new ApiError("not_found", "Ish topilmadi.");
   await getRepo().addSave(p.id, work_id);
   return Response.json({ ok: true });
 });

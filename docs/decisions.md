@@ -49,3 +49,22 @@ decision, why.
 14. **Accessibility check.** Lighthouse was not run; the e2e suite runs axe (WCAG 2 A/AA) on the
     studio, editor, project page and Katalog and fails on serious/critical issues (passes).
     Draft badge contrast was fixed after axe flagged 4.06:1.
+
+## Platform build (modalink-platform-spec.md)
+
+15. **Button colour rule (final, platform spec §1.5).** Buttons that make AI generate something are
+    `variant="ai"` (purple): Render, 4 ta variant yaratish, brush/fabric "Qo'llash", Brief yaratish,
+    AI bilan qidirish, AI bilan to'ldirish. Non-AI main actions are `primary` (blue): Portfolioga
+    nashr, Taklif yuborish, Tanlash, Javob berish, Taklifni e'lon qilish. Supersedes the Studio
+    spec's "Render = blue". Matches Figma.
+16. **Stage 0 hardening.** Daily AI limit enforced in `runAiJob` (`limit_reached`); `/api/search`
+    rate-limited to 10 uncached AI parses/min per IP with a 10-minute parse cache (in-memory,
+    per instance); local sign-in returns 404 in production unless `DEMO_MODE=true`; local session
+    cookie HMAC-signed with `LOCAL_SESSION_SECRET`; `/api/files` serves draft files to the owner
+    only; saves only for public published works; sharp `limitInputPixels`; RLS hardened in
+    `0002_rls_hardening.sql` (select-only for clients; all writes via service role).
+17. **Real-key smoke test: pending.** No Supabase/fal/Anthropic keys exist on this machine yet, so
+    the "one render, one publish, one search with real keys" check (platform spec §1.6) could not
+    run. Steps once keys are in `.env.local`: run migrations 0001→000N in the Supabase SQL editor,
+    `supabase functions deploy embed`, `npm run seed`, set `DEMO_MODE=false`, then render, publish
+    and search once and record latency/result here.

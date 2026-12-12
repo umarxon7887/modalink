@@ -33,7 +33,7 @@ export function PromptBar({ onRender, onEdit, hasResult }: { onRender: () => voi
         <Button type="button" variant="plain" onClick={() => s.set({ mask: [] })} disabled={!s.mask.length}>
           <Eraser className="size-4" strokeWidth={1.75} aria-hidden /> Tozalash
         </Button>
-        <Button type="submit" variant="primary" size="lg" disabled={!s.mask.length || !s.instruction.trim() || !!s.busy} loading={s.busy?.task === "edit"}>
+        <Button type="submit" variant="ai" size="lg" disabled={!s.mask.length || !s.instruction.trim() || !!s.busy} loading={s.busy?.task === "edit"}>
           Qo&apos;llash · 1 kredit
         </Button>
       </form>
@@ -68,7 +68,7 @@ export function PromptBar({ onRender, onEdit, hasResult }: { onRender: () => voi
             </option>
           ))}
         </select>
-        <Button type="submit" variant="primary" size="lg" disabled={!!s.busy} loading={s.busy?.task === "render"}>
+        <Button type="submit" variant="ai" size="lg" disabled={!!s.busy} loading={s.busy?.task === "render"}>
           Render · 1 kredit
         </Button>
       </div>

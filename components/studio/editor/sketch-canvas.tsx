@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Image as KImage, Layer, Line, Rect, Stage } from "react-konva";
 import { garmentSvg } from "@/lib/demo-art/garment";
 import { useEditor } from "@/lib/editor/store";
+import { TOKENS } from "@/lib/tokens";
 
 export const SKETCH_SIZE = 1024;
 
@@ -85,7 +86,7 @@ export default function SketchCanvas({ backgroundUrl, size }: { backgroundUrl: s
       }}
     >
       <Layer listening={false}>
-        <Rect width={SKETCH_SIZE} height={SKETCH_SIZE} fill="#FFFFFF" />
+        <Rect width={SKETCH_SIZE} height={SKETCH_SIZE} fill={TOKENS.surface} />
       </Layer>
       <Layer>
         {bg && <KImage image={bg} x={bgBox.x} y={bgBox.y} width={bgBox.w} height={bgBox.h} listening={false} />}
@@ -94,7 +95,7 @@ export default function SketchCanvas({ backgroundUrl, size }: { backgroundUrl: s
           <Line
             key={i}
             points={s.points}
-            stroke="#1D1D1F"
+            stroke={TOKENS.ink}
             strokeWidth={s.size}
             lineCap="round"
             lineJoin="round"

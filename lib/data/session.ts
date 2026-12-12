@@ -6,6 +6,7 @@ import { creditsLeft } from "@/lib/credits";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { getRepo } from "./index";
+import { localAuthAllowed, verifySession } from "./local-session";
 import type { Profile } from "./types";
 
 export { localUserId } from "./local-id";
@@ -23,11 +24,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const { data } = await sb.auth.getUser();
     return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
   }
+  if (!localAuthAllowed()) return null;
   const store = await cookies();
-  const raw = store.get(LOCAL_COOKIE)?.value;
-  if (!raw) return null;
-  const [id, email] = decodeURIComponent(raw).split("|");
-  return id ? { id, email: email ?? null } : null;
+  return verifySession(store.get(LOCAL_COOKIE)?.value);
 }
 
 export async function getCurrentProfile(): Promise<Profile | null> {

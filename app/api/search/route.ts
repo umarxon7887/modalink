@@ -1,4 +1,4 @@
-import { handle, parseJson } from "@/lib/api";
+import { ApiError, handle, parseJson } from "@/lib/api";
 import { parseSearchQuery } from "@/lib/ai/claude";
 import { isDemoMode, MODELS } from "@/lib/ai/config";
 import { demoSearchParse } from "@/lib/ai/demo";
@@ -8,6 +8,10 @@ import { toWorkCards } from "@/lib/data/dto";
 import { getSessionUser } from "@/lib/data/session";
 import type { SearchParse } from "@/lib/schemas/analyze";
 import { SearchInput } from "@/lib/schemas/api";
+import { clientIp, rateLimit, TtlCache } from "@/lib/rate-limit";
+
+// Same query → same parse for 10 minutes; uncached AI parses are limited to 10/min per IP (platform spec §1).
+const parseCache = new TtlCache<SearchParse>(10 * 60_000);
 
 /**
  * POST /api/search — Katalog (spec §4.2): Uzbek query → Claude JSON (keywords_en + filters)
@@ -21,7 +25,13 @@ export const POST = handle(async (req: Request) => {
   let model = "none";
   const started = Date.now();
   let error: string | null = null;
-  if (query_uz) {
+  const cacheKey = query_uz.trim().toLowerCase();
+  const cached = query_uz ? parseCache.get(cacheKey) : undefined;
+  if (cached) {
+    parsed = cached;
+    model = "cache";
+  } else if (query_uz) {
+    if (!rateLimit(`search:${clientIp(req)}`, 10, 60_000)) throw new ApiError("limit_reached", "Juda ko'p qidiruv. Bir daqiqadan keyin urinib ko'ring.");
     if (isDemoMode()) {
       parsed = demoSearchParse(query_uz);
       model = "demo";
@@ -36,6 +46,7 @@ export const POST = handle(async (req: Request) => {
         model = "fallback";
       }
     }
+    if (!error) parseCache.set(cacheKey, parsed);
   }
   const filters = {
     ...parsed.filters,
@@ -45,7 +56,7 @@ export const POST = handle(async (req: Request) => {
   const works = await repo.searchWorks({ embedding, keywordsEn: parsed.keywords_en, filters, limit: 48 });
 
   const user = await getSessionUser();
-  if (query_uz && user) {
+  if (query_uz && user && model !== "cache") {
     await repo
       .logAiJob({ user_id: user.id, work_id: null, task: "search", model, status: error ? "error" : model === "demo" ? "demo" : "ok", latency_ms: Date.now() - started, error })
       .catch(() => undefined);

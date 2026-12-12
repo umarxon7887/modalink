@@ -14,6 +14,7 @@ const env = {
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
   ANTHROPIC_API_KEY: "",
   FAL_KEY: "",
+  LOCAL_SESSION_SECRET: "e2e-local-session-secret-0123456789",
 };
 
 export default defineConfig({

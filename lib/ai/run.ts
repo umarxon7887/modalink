@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api";
-import { consume, DAILY_LIMIT } from "@/lib/credits";
+import { consume, creditsLeft, DAILY_LIMIT } from "@/lib/credits";
 import { getRepo } from "@/lib/data";
 import type { Profile, Version, VersionKind, VersionParams, Work } from "@/lib/data/types";
 import { isDemoMode } from "./config";
@@ -21,6 +21,10 @@ export async function runAiJob<T>(ctx: AiJobCtx, fn: (demo: boolean) => Promise<
   const repo = getRepo();
   const demo = isDemoMode();
   const started = Date.now();
+  // Spec (platform §1): the daily limit is enforced, not just shown.
+  if (ctx.cost > 0 && creditsLeft(ctx.profile.credits_used_today, ctx.profile.credits_reset_at) < ctx.cost) {
+    throw new ApiError("limit_reached", `Bugungi ${DAILY_LIMIT} ta bepul AI generatsiya tugadi. Ertaga yana urinib ko'ring.`);
+  }
   try {
     const { value, model } = await fn(demo);
     await repo
@@ -30,7 +34,8 @@ export async function runAiJob<T>(ctx: AiJobCtx, fn: (demo: boolean) => Promise<
     if (ctx.cost > 0) {
       const next = consume(ctx.profile.credits_used_today, ctx.profile.credits_reset_at, ctx.cost);
       await repo.updateProfile(ctx.profile.id, { credits_used_today: next.credits_used_today, credits_reset_at: next.credits_reset_at });
-      if (next.overLimit) warning_uz = `Bugungi ${DAILY_LIMIT} ta bepul render tugadi. Demo davomida ishlashda davom etishingiz mumkin.`;
+      const left = DAILY_LIMIT - next.credits_used_today;
+      if (left <= 3) warning_uz = left > 0 ? `Bugun yana ${left} ta bepul generatsiya qoldi.` : `Bugungi ${DAILY_LIMIT} ta bepul generatsiya tugadi.`;
     }
     return { value, warning_uz };
   } catch (e) {
