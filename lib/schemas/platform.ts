@@ -35,3 +35,68 @@ export const OrgPatch = OrgInput.omit({ slug: true }).partial();
 export const OrgAutofillInput = z
   .object({ website: z.string().trim().url().max(300).optional(), text: z.string().trim().max(1500).optional() })
   .refine((v) => v.website || v.text, { message: "website or text required" });
+
+// ---- offers & AI brief (spec §4.7, §5.2) ----
+export const OFFER_TYPES = ["freelance", "internship", "fulltime", "contest", "fair"] as const;
+export type OfferType = (typeof OFFER_TYPES)[number];
+export const OFFER_TYPE_UZ: Record<OfferType, string> = {
+  freelance: "Frilans loyiha",
+  internship: "Amaliyot",
+  fulltime: "Doimiy ish",
+  contest: "Tanlov",
+  fair: "Yarmarkaga taklif",
+};
+
+export const Brief = z.object({
+  type: z.enum(OFFER_TYPES),
+  title_uz: z.string(),
+  deliverables_uz: z.string(),
+  garment_type: z.string(),
+  fabric: z.array(z.string()),
+  deadline: z.string().nullable(),
+  budget_uzs: z.number().nullable(),
+  location_uz: z.string(),
+  description_uz: z.string(),
+});
+export type Brief = z.infer<typeof Brief>;
+
+export const OfferTags = z.object({
+  style: z.array(z.string()),
+  garment_type: z.string(),
+  fabric: z.array(z.string()),
+  season: z.array(z.string()),
+  keywords: z.array(z.string()),
+});
+export type OfferTags = z.infer<typeof OfferTags>;
+
+export const BriefQuestion = z.object({ id: z.string(), question_uz: z.string(), options_uz: z.array(z.string()) });
+export type BriefQuestion = z.infer<typeof BriefQuestion>;
+
+export const BriefResult = z.object({ brief: Brief, tags: OfferTags, tags_uz: OfferTags, questions: z.array(BriefQuestion) });
+export type BriefResult = z.infer<typeof BriefResult>;
+
+export const RefineResult = z.object({ brief: Brief });
+
+export const BriefInput = z.object({
+  text: z.string().trim().min(10).max(2000),
+  type: z.enum(OFFER_TYPES),
+  image: z.string().regex(/^data:image\/(png|jpeg);base64,/).max(8_000_000).optional(),
+});
+
+export const RefineInput = z.object({
+  brief: Brief,
+  question_id: z.string().max(60),
+  question_uz: z.string().max(300),
+  answer: z.string().trim().min(1).max(200),
+});
+
+export const OfferCreateInput = z.object({
+  type: z.enum(OFFER_TYPES),
+  raw_request: z.string().max(2000).default(""),
+  brief: Brief,
+  tags: OfferTags,
+  tags_uz: OfferTags,
+  prize_uz: z.string().trim().max(200).optional(),
+  submissions_close_at: z.string().datetime({ offset: true }).optional(),
+  judge_weight: z.number().min(0).max(1).optional(),
+});

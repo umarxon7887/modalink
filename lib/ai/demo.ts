@@ -115,3 +115,74 @@ export async function demoOrgAutofill(input: { website?: string; text?: string }
       : "Zamonaviy siluet va tabiiy matolar bilan ishlashni yoqtiradigan yosh dizaynerlarni qidiramiz.",
   };
 }
+
+/** DEMO structureBrief: deterministic parse; asks for budget/deadline instead of inventing them. */
+export async function demoStructureBrief(text: string, type: import("@/lib/schemas/platform").OfferType): Promise<import("@/lib/schemas/platform").BriefResult> {
+  const { parseBudgetUzs, parseCount, parseDeadline } = await import("@/lib/brief-parse");
+  await demoDelay();
+  const kw = uzToEnKeywords(text);
+  const garment = GARMENT_FROM_KW.find((g) => kw.includes(g.en)) ?? GARMENT_FROM_KW[0];
+  const national = /milliy|adras|atlas|ikat|etno/i.test(text);
+  const season = SEASON_FROM_KW.filter((s) => kw.includes(s.en));
+  const fabrics = FABRICS.filter((f) => kw.includes(f.en));
+  const count = parseCount(text);
+  const budget = parseBudgetUzs(text);
+  const deadline = parseDeadline(text, new Date());
+  const city = cityFromText(text)[0];
+  const style = national ? ["ethno"] : kw.includes("minimalist") ? ["minimalist"] : ["classic"];
+  const styleUz = national ? ["etno", "milliy naqsh"] : kw.includes("minimalist") ? ["minimalizm"] : ["klassik"];
+  const seasonEn = season.length ? season.map((s) => s.en) : [];
+  const title = `${season[0] ? capital(season[0].uz) + " uchun " : ""}${national ? "milliy naqshli " : ""}${garment.uz.toLowerCase()}${count ? ` (${count} ta)` : ""}`;
+  const questions: import("@/lib/schemas/platform").BriefQuestion[] = [
+    { id: "stage", question_uz: "Eskizlar qaysi bosqichgacha kerak?", options_uz: ["Faqat eskiz", "Eskiz + AI render", "Tech pack bilan"] },
+    ...(fabrics.length ? [] : [{ id: "fabric", question_uz: "Qaysi matoda?", options_uz: ["Adras", "Atlas", "Zig'ir", "Dizayner taklif qilsin"] }]),
+    ...(budget == null ? [{ id: "budget", question_uz: "Byudjet qancha?", options_uz: ["1 mln so'mgacha", "1–3 mln so'm", "3 mln so'mdan ko'p"] }] : []),
+    ...(deadline == null ? [{ id: "deadline", question_uz: "Qachongacha kerak?", options_uz: ["1 hafta", "2 hafta", "1 oy"] }] : []),
+  ].slice(0, 4);
+  const tagsEn = {
+    style, garment_type: garment.en, fabric: fabrics.map((f) => f.en), season: seasonEn,
+    keywords: [...new Set([...kw, ...(national ? ["national patterns", "ikat"] : []), garment.en])],
+  };
+  return {
+    brief: {
+      type,
+      title_uz: capital(title).split(" ").slice(0, 8).join(" "),
+      deliverables_uz: `${count ?? "Bir nechta"} ta ${garment.uz.toLowerCase()} eskizi${national ? ", milliy naqsh elementlari bilan" : ""}.`,
+      garment_type: garment.uz.toLowerCase(),
+      fabric: fabrics.map((f) => f.uz.toLowerCase()),
+      deadline,
+      budget_uzs: budget,
+      location_uz: city ?? "Masofaviy",
+      description_uz: `${national ? "Milliy naqshni zamonaviy siluetda" : "Zamonaviy va qulay siluetda"} ${season[0] ? season[0].uz + " mavsumi uchun " : ""}${garment.uz.toLowerCase()} kolleksiyasi uchun eskizlar kerak. Eskizlar portfolioingizda qoladi va eng yaxshilari ishlab chiqarishga ketadi.`,
+    },
+    tags: tagsEn,
+    tags_uz: {
+      style: styleUz, garment_type: garment.uz.toLowerCase(), fabric: fabrics.map((f) => f.uz.toLowerCase()),
+      season: season.map((s) => s.uz), keywords: [...styleUz, garment.uz.toLowerCase(), ...season.map((s) => s.uz)],
+    },
+    questions,
+  };
+}
+
+export async function demoRefineBrief(brief: import("@/lib/schemas/platform").Brief, questionId: string, answer: string): Promise<{ brief: import("@/lib/schemas/platform").Brief }> {
+  const { parseBudgetUzs, parseDeadline } = await import("@/lib/brief-parse");
+  await demoDelay();
+  const b = { ...brief };
+  if (questionId === "stage") {
+    const base = b.deliverables_uz.replace(/\s*\(.*\)\.?$/, "").replace(/\.$/, "");
+    b.deliverables_uz = `${base} (${answer.toLowerCase()}).`;
+  } else if (questionId === "fabric") b.fabric = /dizayner/i.test(answer) ? [] : [answer.toLowerCase()];
+  else if (questionId === "budget") b.budget_uzs = parseBudgetUzs(answer.replace(/gacha|dan ko'p|–.*mln/, " mln")) ?? b.budget_uzs;
+  else if (questionId === "deadline") b.deadline = parseDeadline(answer, new Date()) ?? b.deadline;
+  else b.description_uz = `${b.description_uz} ${answer}.`;
+  return { brief: b };
+}
+
+const GARMENT_FROM_KW = [
+  { en: "dress", uz: "Ko'ylak" }, { en: "blouse", uz: "Bluzka" }, { en: "pants", uz: "Shim" },
+  { en: "skirt", uz: "Yubka" }, { en: "jacket", uz: "Kurtka" }, { en: "chapan", uz: "Chopon" },
+];
+const SEASON_FROM_KW = [
+  { en: "spring", uz: "bahor" }, { en: "summer", uz: "yoz" }, { en: "autumn", uz: "kuz" }, { en: "winter", uz: "qish" },
+];
+const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);

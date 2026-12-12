@@ -71,3 +71,9 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] /kirish role cards (step 1) → email (step 2) → /profil/yangi (step 3); business → /tashkilot/yangi
 - [x] orgAutofill (Claude structured + demo), SSRF-safe site fetch
 - [x] /t/[slug] org page (header, stats, news); header nav Katalog · Studio · Hamjamiyat · Takliflar · Yarmarka + role badge
+
+## Stage 2 — Offer creation (AI brief)
+- [x] Offer repo (local + Supabase), schemas (Brief, OfferTags, questions)
+- [x] structureBrief / refineBrief (Claude structured + zod; deterministic demo parser, unit-tested)
+- [x] /takliflar/yangi: type tabs, request box (image, voice where supported), brief card, clarifying-question chips, contest fields, draft / publish
+- [x] /takliflar (business list), /takliflar/[id], org page open offers, OfferCard, MatchBadge/WhyFit/AiSummaryBar

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Offer, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -27,6 +27,9 @@ function check<T>(res: { data: T; error: { message: string; code?: string } | nu
 const stripEmbedding = (w: Work): Work => ({ ...w, embedding: undefined });
 const WORK_COLS =
   "id,owner_id,slug,title,description,garment_type,status,visibility,cover_version_id,current_version_id,story_version_ids,tags,tags_uz,advice,likes_count,published_at,created_at,updated_at";
+
+const OFFER_COLS =
+  "id,org_id,created_by,type,status,title_uz,raw_request,brief,tags,tags_uz,budget_uzs,deadline,location_uz,prize_uz,banner_path,judge_weight,submissions_close_at,published_at,created_at";
 
 export const supabaseRepo: Repo = {
   kind: "supabase",
@@ -165,6 +168,31 @@ export const supabaseRepo: Repo = {
       db().from("organizations").select("id", { count: "exact", head: true }),
     ]);
     return { works: w.count ?? 0, designers: d.count ?? 0, orgs: o.count ?? 0 };
+  },
+
+  async createOffer(o) {
+    const { embedding, ...rest } = o;
+    return check(await db().from("offers").insert({ ...rest, embedding: embedding ? JSON.stringify(embedding) : null }).select(OFFER_COLS).single()) as unknown as Offer;
+  },
+  async getOffer(id) {
+    return check(await db().from("offers").select(OFFER_COLS).eq("id", id).maybeSingle()) as unknown as Offer | null;
+  },
+  async updateOffer(id, patch) {
+    const { embedding, ...rest } = patch;
+    const row: Record<string, unknown> = { ...rest };
+    if (embedding !== undefined) row.embedding = embedding ? JSON.stringify(embedding) : null;
+    return check(await db().from("offers").update(row).eq("id", id).select(OFFER_COLS).single()) as unknown as Offer;
+  },
+  async listOffers(q) {
+    let query = db().from("offers").select(OFFER_COLS);
+    if (q.orgId) query = query.eq("org_id", q.orgId);
+    if (q.status) query = query.in("status", q.status);
+    if (q.type) query = query.eq("type", q.type);
+    if (q.ids) {
+      if (!q.ids.length) return [];
+      query = query.in("id", q.ids);
+    }
+    return check(await query.order("created_at", { ascending: false })) as unknown as Offer[];
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

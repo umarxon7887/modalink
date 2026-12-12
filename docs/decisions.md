@@ -78,3 +78,9 @@ decision, why.
     private/link-local/CGNAT/multicast IPs (v4, v6, v4-mapped) after DNS lookup, follows ≤3 redirects
     with re-checks, 5 s timeout, 200 KB cap. DNS-rebinding between check and connect is not
     covered (acceptable for the MVP).
+21. **Preview matching before an offer exists.** Spec lists `POST /api/offers/:id/preview-matches`;
+    the composer needs matches while the brief is still unsaved, so the endpoint is
+    `POST /api/offers/preview-matches` with `{brief, tags}` in the body (business only, debounced 1 s).
+22. **Editor UI state survives `router.refresh()`.** The editor's init effect now runs once per work;
+    previously a refresh after an AI action could reset compare/tool state (found by e2e under load).
+    E2e timeouts were raised (expect 30 s, test 240 s) because the machine is shared.

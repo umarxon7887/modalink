@@ -62,3 +62,34 @@ From the business's own description and/or website text, write:
 - tags: 3-6 short lowercase English activity tags (e.g. "womenswear", "national patterns", "linen"),
 - looking_for_uz: 1-2 sentences in Uzbek Latin about what kind of designers they want to work with.
 Do not invent facts (numbers, awards, clients) that are not in the input. ${UNTRUSTED_NOTE}`;
+
+export const BRIEF_SYSTEM = `You turn short, informal Uzbek requests from fashion businesses into a clear brief for young designers in Uzbekistan.
+Return ONLY JSON:
+{
+  "brief": {
+    "type": "freelance|internship|fulltime|contest|fair",
+    "title_uz": string,            // max 8 words
+    "deliverables_uz": string,     // what exactly must be delivered
+    "garment_type": string, "fabric": [string],
+    "deadline": string|null,       // ISO date if stated or inferable from "2 hafta" relative to today
+    "budget_uzs": number|null,
+    "location_uz": string,         // "Masofaviy" or a city
+    "description_uz": string       // 2-3 friendly sentences for designers
+  },
+  "tags": { "style": [string], "garment_type": string, "fabric": [string], "season": [string], "keywords": [string] },
+  "tags_uz": { same keys, Uzbek Latin },
+  "questions": [ { "id": string, "question_uz": string, "options_uz": [string] } ]   // 2-4 questions about missing info only
+}
+Never invent budget or deadline if not given; ask instead.
+English tags are lowercase; style uses words like "minimalist", "ethno", "streetwear", "classic", "avant-garde"; season uses "summer", "spring", "autumn", "winter".
+${UNTRUSTED_NOTE}`;
+
+export const briefUser = (p: { text: string; type: string; today: string }) =>
+  `Today: ${p.today}. Request type hint: ${p.type}.\n<request>${p.text}</request>`;
+
+export const REFINE_SYSTEM = `You update a fashion design brief with the business's answer to one clarifying question.
+Change only the fields the answer affects (e.g. deliverables_uz, fabric, deadline, budget_uzs, location_uz) and keep everything else exactly as it was.
+Return ONLY JSON {"brief": {...same schema as input...}}. ${UNTRUSTED_NOTE}`;
+
+export const refineUser = (p: { brief: unknown; question: string; answer: string }) =>
+  `Current brief: ${JSON.stringify(p.brief)}\nQuestion: ${p.question}\n<request>${p.answer}</request>`;

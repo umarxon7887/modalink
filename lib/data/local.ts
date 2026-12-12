@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Offer, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -19,12 +19,13 @@ interface Db {
   organizations: Organization[];
   org_members: OrgMember[];
   org_news: OrgNews[];
+  offers: Offer[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -213,6 +214,26 @@ export const localRepo: Repo = {
       designers: db.profiles.filter((p) => p.role !== "business").length,
       orgs: db.organizations.length,
     })),
+
+  createOffer: (o) =>
+    write((db) => {
+      const row: Offer = { ...o, id: randomUUID(), created_at: now() };
+      db.offers.push(row);
+      return row;
+    }),
+  getOffer: (id) => read((db) => db.offers.find((o) => o.id === id) ?? null),
+  updateOffer: (id, patch) =>
+    write((db) => {
+      const row = mustFind(db.offers, id, "offer");
+      Object.assign(row, patch, { id });
+      return row;
+    }),
+  listOffers: (q) =>
+    read((db) =>
+      db.offers
+        .filter((o) => (!q.orgId || o.org_id === q.orgId) && (!q.status || q.status.includes(o.status)) && (!q.type || o.type === q.type) && (!q.ids || q.ids.includes(o.id)))
+        .sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at)),
+    ),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {

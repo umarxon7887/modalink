@@ -47,7 +47,7 @@ test("demo chain: sign up → render → variants → brush → advisor → publ
   await page.getByRole("button", { name: /Milliy: ko'k-oltin/ }).click();
   await page.getByRole("button", { name: /^Pastel/ }).click();
   await page.getByRole("button", { name: "4 ta variant yaratish · 4 kredit" }).click();
-  await expect(page.getByRole("list", { name: "Variantlar" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("list", { name: "Variantlar" }).getByRole("listitem")).toHaveCount(4, { timeout: 60_000 });
   await page.getByRole("button", { name: "Tanlash (yulduzcha)" }).first().click();
   await page.getByRole("button", { name: "Asosiy qilish" }).first().click();
   await expect(page.getByRole("button", { name: "Asosiy", exact: true })).toBeVisible();
@@ -107,11 +107,15 @@ test("demo chain: sign up → render → variants → brush → advisor → publ
   await page.goto("/katalog");
   await page.getByLabel("AI qidiruv").fill("Samarqand yoki Toshkentdagi minimal yozgi ko'ylak");
   await page.getByRole("button", { name: "Qidirish" }).click();
+  await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
   await expect(page.getByTestId("katalog-grid").locator("a").first()).toContainText(title);
   await page.getByLabel("AI qidiruv").fill("yozgi minimalistik ko'ylak");
   await page.getByRole("button", { name: "Qidirish" }).click();
+  await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
   const top3 = await page.getByTestId("katalog-grid").locator("a p:first-child").evaluateAll((els) => els.slice(0, 3).map((e) => e.textContent));
   expect(top3).toContain(title);
+  await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
+  await page.waitForTimeout(300); // opacity transition
   await a11y(page);
 
   // share link opens without an account (F8)

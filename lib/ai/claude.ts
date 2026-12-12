@@ -3,9 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError } from "@/lib/api";
 import { AnalyzeResult, SearchParse } from "@/lib/schemas/analyze";
-import { OrgAutofill } from "@/lib/schemas/platform";
+import { BriefResult, OrgAutofill, RefineResult } from "@/lib/schemas/platform";
 import { MODELS } from "./config";
-import { ANALYZE_SYSTEM, ORG_AUTOFILL_SYSTEM, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
+import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
 
 let anthropic: Anthropic | null = null;
 function client() {
@@ -118,3 +118,25 @@ export const orgAutofill = (input: { siteText?: string; text?: string }) =>
     ORG_AUTOFILL_SYSTEM,
     `${input.text ? `<request>${input.text}</request>\n` : ""}${input.siteText ? `<site>${input.siteText}</site>` : ""}`,
   );
+
+/** structureBrief (spec §5): free Uzbek text → brief + tags + clarifying questions. Optional reference image. */
+export async function structureBrief(p: { text: string; type: string; image?: Buffer | null }): Promise<BriefResult> {
+  const today = new Date().toISOString().slice(0, 10);
+  if (!p.image) return structured(BriefResult, BRIEF_SYSTEM, briefUser({ ...p, today }), "medium", 4000);
+  try {
+    const res = await client().beta.messages.parse({
+      model: MODELS.claude,
+      max_tokens: 4000,
+      ...FALLBACK,
+      output_config: { effort: "medium", format: betaZodOutputFormat(BriefResult) },
+      system: BRIEF_SYSTEM,
+      messages: [{ role: "user", content: [img(p.image), { type: "text" as const, text: `Reference image attached.\n${briefUser({ ...p, today })}` }] }],
+    });
+    if (res.stop_reason === "refusal") throw new ApiError("ai_failed", "AI bu so'rovni bajara olmadi. Boshqacha yozib ko'ring.");
+    return BriefResult.parse(res.parsed_output);
+  } catch (e) {
+    mapError(e);
+  }
+}
+
+export const refineBrief = (p: { brief: unknown; question: string; answer: string }) => structured(RefineResult, REFINE_SYSTEM, refineUser(p));

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { OfferCard } from "@/components/offers/offer-card";
 import { NewsForm } from "@/components/org/news-form";
 import { OrgHeader } from "@/components/org/org-header";
 import { Card } from "@/components/ui/misc";
 import { getRepo } from "@/lib/data";
 import { getSessionUser } from "@/lib/data/session";
+import { withOrgs } from "@/lib/offers";
 
 export async function generateMetadata({ params }: PageProps<"/t/[slug]">): Promise<Metadata> {
   const org = await getRepo().getOrgBySlug((await params).slug);
@@ -18,13 +20,14 @@ export default async function OrgPage({ params }: PageProps<"/t/[slug]">) {
   if (!org) notFound();
   const [members, news, user] = await Promise.all([repo.listOrgMembers(org.id), repo.listOrgNews(org.id), getSessionUser()]);
   const isMember = !!user && members.some((m) => m.user_id === user.id);
+  const offers = await withOrgs(await repo.listOffers({ orgId: org.id, status: ["open", "in_progress"] }));
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-6 md:py-12">
       <OrgHeader
         org={org}
         stats={[
-          { value: 0, label: "Ochiq takliflar" },
+          { value: offers.filter((o) => o.status === "open").length, label: "Ochiq takliflar" },
           { value: 0, label: "Ishlagan dizaynerlar" },
           { value: "—", label: "Dizaynerlar bahosi" },
           { value: "—", label: "O'rtacha javob vaqti" },
@@ -39,7 +42,15 @@ export default async function OrgPage({ params }: PageProps<"/t/[slug]">) {
       <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-[1fr_380px]">
         <section aria-labelledby="offers-h" className="flex flex-col">
           <h2 id="offers-h" className="mb-3 text-title2">Ochiq takliflar</h2>
-          <Card className="flex flex-1 items-center justify-center p-8 text-subhead text-muted">Hozircha ochiq taklif yo&apos;q.</Card>
+          {offers.length ? (
+            <div className="grid flex-1 auto-rows-fr items-stretch gap-4 md:grid-cols-2">
+              {offers.map((o) => (
+                <OfferCard key={o.id} offer={o} />
+              ))}
+            </div>
+          ) : (
+            <Card className="flex flex-1 items-center justify-center p-8 text-subhead text-muted">Hozircha ochiq taklif yo&apos;q.</Card>
+          )}
         </section>
         <aside className="flex flex-col gap-6">
           <section aria-labelledby="news-h" className="flex flex-1 flex-col">

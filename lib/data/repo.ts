@@ -1,5 +1,5 @@
 import type { SearchFilters } from "@/lib/search";
-import type { AiJob, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Offer, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -52,6 +52,12 @@ export interface Repo {
   addOrgNews(orgId: string, body: string): Promise<OrgNews>;
   listOrgNews(orgId: string): Promise<OrgNews[]>;
   countPlatform(): Promise<{ works: number; designers: number; orgs: number }>;
+
+  // ---- offers (platform §4.7) ----
+  createOffer(o: Omit<Offer, "id" | "created_at">): Promise<Offer>;
+  getOffer(id: string): Promise<Offer | null>;
+  updateOffer(id: string, patch: Partial<Offer>): Promise<Offer>;
+  listOffers(q: { orgId?: string; status?: Offer["status"][]; type?: Offer["type"]; ids?: string[] }): Promise<Offer[]>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

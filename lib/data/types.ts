@@ -1,5 +1,6 @@
 import type { Look } from "@/lib/demo-art/garment";
 import type { Advice, Tags } from "@/lib/schemas/analyze";
+import type { Brief, OfferTags, OfferType } from "@/lib/schemas/platform";
 
 export interface StyleSummary {
   styles: { name: string; share: number }[];
@@ -142,3 +143,28 @@ export type WorkCardDTO = Work & {
   owner?: Pick<Profile, "handle" | "full_name" | "city" | "avatar_url"> | null;
 };
 export type WorkDetailDTO = WorkCardDTO & { versions: VersionDTO[] };
+
+export type OfferStatus = "draft" | "open" | "in_progress" | "closed" | "judged";
+
+export interface Offer {
+  id: string;
+  org_id: string;
+  created_by: string | null;
+  type: OfferType;
+  status: OfferStatus;
+  title_uz: string;
+  raw_request: string | null;
+  brief: Brief;
+  tags: OfferTags | null;
+  tags_uz: OfferTags | null;
+  budget_uzs: number | null;
+  deadline: string | null;
+  location_uz: string | null;
+  embedding?: number[] | null;
+  prize_uz: string | null;
+  banner_path: string | null;
+  judge_weight: number;
+  submissions_close_at: string | null;
+  published_at: string | null;
+  created_at: string;
+}

@@ -47,15 +47,19 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
   const centerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(480);
 
-  // ---------- init from work + ?tool= ----------
+  // ---------- init from work + ?tool= (once per work; router.refresh() must not reset UI state) ----------
+  const [boot] = useState(() => ({
+    id: initial.id,
+    garment: (initial.garment_type as GarmentType) || "dress",
+    tool: startTool === "brush" && initial.current_version_id ? ("brush" as const) : ("pen" as const),
+    tab: (startTool === "variants" || startTool === "fabric" ? "variants" : startTool === "advisor" ? "advisor" : initial.tags_uz ? "tags" : "history") as Tab,
+  }));
   useEffect(() => {
     useEditor.getState().set({
       strokes: [], redo: [], mask: [], template: null, sketchDirty: false, busy: null, compare: false, instruction: "",
-      garment: (initial.garment_type as GarmentType) || "dress",
-      tool: startTool === "brush" && initial.current_version_id ? "brush" : "pen",
-      tab: startTool === "variants" || startTool === "fabric" ? "variants" : startTool === "advisor" ? "advisor" : initial.tags_uz ? "tags" : "history",
+      garment: boot.garment, tool: boot.tool, tab: boot.tab,
     });
-  }, [initial.id, initial.garment_type, initial.current_version_id, initial.tags_uz, startTool]);
+  }, [boot]);
 
   // ---------- responsive square panels ----------
   useEffect(() => {
