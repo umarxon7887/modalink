@@ -46,5 +46,17 @@ export async function requireProfilePage(next: string): Promise<Profile> {
 export async function getHeaderUser(): Promise<HeaderUser | null> {
   const p = await getCurrentProfile().catch(() => null);
   if (!p) return null;
-  return { fullName: p.full_name, handle: p.handle, avatarUrl: p.avatar_url, creditsLeft: creditsLeft(p.credits_used_today, p.credits_reset_at) };
+  let orgSlug: string | null = null;
+  if (p.role === "business") {
+    const [m] = await getRepo().listMemberships(p.id);
+    orgSlug = m ? ((await getRepo().getOrg(m.org_id))?.slug ?? null) : null;
+  }
+  return {
+    fullName: p.full_name,
+    handle: p.handle,
+    avatarUrl: p.avatar_url,
+    creditsLeft: creditsLeft(p.credits_used_today, p.credits_reset_at),
+    role: p.role === "business" ? "business" : "designer",
+    orgSlug,
+  };
 }

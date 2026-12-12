@@ -1,33 +1,12 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { a11y, guard, signUp as signUpBase } from "./helpers";
 
 /** Spec §10 demo scenario, end to end with DEMO_MODE=true (offline-safe). */
 
 const SKETCH = "public/demo/sketch.png";
 
-function guard(page: Page) {
-  const errors: string[] = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("response", (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`));
-  return errors;
-}
-
-async function a11y(page: Page) {
-  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  const serious = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ") + " " + (n.failureSummary ?? "").split("\n").slice(1, 2).join("")).join(" | ")}`)).toEqual([]);
-}
-
 async function signUp(page: Page, name: string, handle: string) {
-  await page.goto("/studio");
-  await expect(page).toHaveURL(/\/kirish/);
-  await page.getByLabel("Email").fill(`${handle}@e2e.test`);
-  await page.getByRole("button", { name: "Kirish", exact: true }).last().click();
-  await page.waitForURL(/profil\/yangi/);
-  await page.getByLabel("Ism va familiya").fill(name);
-  await page.getByLabel(/handle/).fill(handle);
-  await page.getByRole("button", { name: "Profilni saqlash" }).click();
+  await signUpBase(page, name, handle, "designer");
   await page.waitForURL(/\/studio$/);
 }
 

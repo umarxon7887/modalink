@@ -17,8 +17,9 @@ export const POST = handle(async (req: Request) => {
     school: input.school || null,
     grad_year: input.grad_year ?? null,
     contact_url: input.contact_url || null,
-    open_to: input.open_to,
+    open_to: input.role === "business" ? [] : input.open_to,
   };
-  const profile = existing ? await repo.updateProfile(user.id, data) : await repo.insertProfile({ id: user.id, ...data });
+  // role is chosen once at onboarding (spec §4.1) and not changed by later edits
+  const profile = existing ? await repo.updateProfile(user.id, data) : await repo.insertProfile({ id: user.id, ...data, role: input.role });
   return Response.json({ profile });
 });

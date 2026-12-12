@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { NewsForm } from "@/components/org/news-form";
+import { OrgHeader } from "@/components/org/org-header";
+import { Card } from "@/components/ui/misc";
+import { getRepo } from "@/lib/data";
+import { getSessionUser } from "@/lib/data/session";
+
+export async function generateMetadata({ params }: PageProps<"/t/[slug]">): Promise<Metadata> {
+  const org = await getRepo().getOrgBySlug((await params).slug);
+  return { title: org?.name ?? "Tashkilot" };
+}
+
+/** Spec §4.6 "Biznes — kompaniya sahifasi". Offers and collaborators are filled in by later stages. */
+export default async function OrgPage({ params }: PageProps<"/t/[slug]">) {
+  const repo = getRepo();
+  const org = await repo.getOrgBySlug((await params).slug);
+  if (!org) notFound();
+  const [members, news, user] = await Promise.all([repo.listOrgMembers(org.id), repo.listOrgNews(org.id), getSessionUser()]);
+  const isMember = !!user && members.some((m) => m.user_id === user.id);
+
+  return (
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-6 md:py-12">
+      <OrgHeader
+        org={org}
+        stats={[
+          { value: 0, label: "Ochiq takliflar" },
+          { value: 0, label: "Ishlagan dizaynerlar" },
+          { value: "—", label: "Dizaynerlar bahosi" },
+          { value: "—", label: "O'rtacha javob vaqti" },
+        ]}
+      />
+      {org.looking_for_uz && (
+        <p className="mt-6 rounded-card bg-surface p-4 text-subhead shadow-card">
+          <span className="font-semibold">Qanday dizaynerlarni qidiramiz: </span>
+          {org.looking_for_uz}
+        </p>
+      )}
+      <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-[1fr_380px]">
+        <section aria-labelledby="offers-h" className="flex flex-col">
+          <h2 id="offers-h" className="mb-3 text-title2">Ochiq takliflar</h2>
+          <Card className="flex flex-1 items-center justify-center p-8 text-subhead text-muted">Hozircha ochiq taklif yo&apos;q.</Card>
+        </section>
+        <aside className="flex flex-col gap-6">
+          <section aria-labelledby="news-h" className="flex flex-1 flex-col">
+            <h2 id="news-h" className="mb-3 text-title2">Yangiliklar</h2>
+            <Card className="flex flex-1 flex-col gap-4 p-5">
+              {news.length ? (
+                <ul className="space-y-3">
+                  {news.map((n) => (
+                    <li key={n.id}>
+                      <p className="text-footnote text-muted">{new Date(n.published_on).toLocaleDateString("uz-UZ")}</p>
+                      <p className="text-subhead">{n.body_uz}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-subhead text-muted">Yangiliklar yo&apos;q.</p>
+              )}
+              {isMember && <div className="mt-auto"><NewsForm orgId={org.id} /></div>}
+            </Card>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

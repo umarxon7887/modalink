@@ -99,3 +99,19 @@ export function demoSearchParse(query: string): SearchParse {
   const city = cityFromText(query);
   return { keywords_en: uzToEnKeywords(query), filters: city.length ? { city } : {} };
 }
+
+// ---- platform demo answers (spec §9.9: match the demo script texts) ----
+export async function demoOrgAutofill(input: { website?: string; text?: string }): Promise<import("@/lib/schemas/platform").OrgAutofill> {
+  await demoDelay();
+  const t = `${input.text ?? ""} ${input.website ?? ""}`.toLowerCase();
+  const national = /milliy|adras|atlas|ikat|national/.test(t);
+  return {
+    description_uz: national
+      ? "Biz milliy naqshlarni zamonaviy ayollar kiyimida qayta talqin qiladigan toshkentlik brendmiz. Adras va atlasdan kundalik kiyiladigan ko'ylak va choponlar tikamiz."
+      : "Biz sifatli tabiiy matolardan kundalik ayollar va erkaklar kiyimi ishlab chiqaramiz. Har mavsumda yangi kapsula kolleksiya chiqaramiz.",
+    tags: national ? ["womenswear", "national patterns", "adras", "dresses"] : ["casualwear", "natural fabrics", "capsule collections"],
+    looking_for_uz: national
+      ? "Milliy naqshni minimal siluet bilan uyg'unlashtira oladigan yosh dizaynerlarni qidiramiz — frilans va amaliyot uchun."
+      : "Zamonaviy siluet va tabiiy matolar bilan ishlashni yoqtiradigan yosh dizaynerlarni qidiramiz.",
+  };
+}

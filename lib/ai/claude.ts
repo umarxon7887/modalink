@@ -3,8 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError } from "@/lib/api";
 import { AnalyzeResult, SearchParse } from "@/lib/schemas/analyze";
+import { OrgAutofill } from "@/lib/schemas/platform";
 import { MODELS } from "./config";
-import { ANALYZE_SYSTEM, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
+import { ANALYZE_SYSTEM, ORG_AUTOFILL_SYSTEM, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
 
 let anthropic: Anthropic | null = null;
 function client() {
@@ -92,3 +93,28 @@ export async function parseSearchQuery(query: string): Promise<SearchParse> {
     mapError(e);
   }
 }
+
+/** Generic structured call used by the platform AI functions (spec §5): JSON forced + zod re-check. */
+export async function structured<T extends import("zod").ZodType>(schema: T, system: string, user: string, effort: "low" | "medium" = "low", maxTokens = 3000): Promise<import("zod").infer<T>> {
+  try {
+    const res = await client().beta.messages.parse({
+      model: MODELS.claude,
+      max_tokens: maxTokens,
+      ...FALLBACK,
+      output_config: { effort, format: betaZodOutputFormat(schema) },
+      system,
+      messages: [{ role: "user", content: user }],
+    });
+    if (res.stop_reason === "refusal") throw new ApiError("ai_failed", "AI bu so'rovni bajara olmadi. Boshqacha yozib ko'ring.");
+    return schema.parse(res.parsed_output);
+  } catch (e) {
+    mapError(e);
+  }
+}
+
+export const orgAutofill = (input: { siteText?: string; text?: string }) =>
+  structured(
+    OrgAutofill,
+    ORG_AUTOFILL_SYSTEM,
+    `${input.text ? `<request>${input.text}</request>\n` : ""}${input.siteText ? `<site>${input.siteText}</site>` : ""}`,
+  );

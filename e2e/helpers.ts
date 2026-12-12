@@ -1,0 +1,31 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+export function guard(page: Page) {
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("response", (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`));
+  return errors;
+}
+
+export async function a11y(page: Page) {
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  const serious = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(
+    serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ") + " " + (n.failureSummary ?? "").split("\n").slice(1, 2).join("")).join(" | ")}`),
+  ).toEqual([]);
+}
+
+/** Role card → email → profile form (spec §4.1). Designers land on `next` (default /studio). */
+export async function signUp(page: Page, name: string, handle: string, role: "designer" | "business" = "designer", start = "/studio") {
+  await page.goto(start);
+  await expect(page).toHaveURL(/\/kirish/);
+  await page.getByRole("link", { name: role === "designer" ? /Men dizaynerman/ : /Men biznesman/ }).click();
+  await page.getByLabel("Email").fill(`${handle}@e2e.test`);
+  await page.getByRole("button", { name: "Kirish", exact: true }).last().click();
+  await page.waitForURL(/profil\/yangi/);
+  await page.getByLabel(role === "designer" ? "Ism va familiya" : "Ismingiz (tashkilot vakili)").fill(name);
+  await page.getByLabel(/handle/).fill(handle);
+  await page.getByRole("button", { name: "Profilni saqlash" }).click();
+}

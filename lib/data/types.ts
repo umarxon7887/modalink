@@ -20,8 +20,54 @@ export interface Profile {
   style_summary: StyleSummary | null;
   credits_used_today: number;
   credits_reset_at: string; // YYYY-MM-DD
-  role: string;
+  role: "designer" | "business";
   created_at: string;
+  // platform spec §6 (0003)
+  follower_count?: number;
+  services?: Service[];
+  favorite_work_id?: string | null;
+  favorite_quote?: string | null;
+  badges?: string[];
+  education_uz?: string | null;
+}
+
+export interface Service {
+  title_uz: string;
+  price_from: number | null;
+  price_to: number | null;
+  days: number | null;
+}
+
+export type OrgKind = "brand" | "atelier" | "factory" | "store" | "event_organizer";
+
+export interface Organization {
+  id: string;
+  slug: string;
+  name: string;
+  kind: OrgKind;
+  city: string | null;
+  founded_year: number | null;
+  size: string | null;
+  logo_url: string | null;
+  website: string | null;
+  description_uz: string | null;
+  looking_for_uz: string | null;
+  tags: string[] | null;
+  verified: boolean;
+  created_at: string;
+}
+
+export interface OrgMember {
+  org_id: string;
+  user_id: string;
+  role: "owner" | "member";
+}
+
+export interface OrgNews {
+  id: string;
+  org_id: string;
+  body_uz: string;
+  published_on: string;
 }
 
 export type WorkStatus = "draft" | "published";
@@ -45,6 +91,7 @@ export interface Work {
   advice: Advice | null;
   embedding?: number[] | null;
   likes_count: number;
+  collaborators?: string[];
   published_at: string | null;
   created_at: string;
   updated_at: string;

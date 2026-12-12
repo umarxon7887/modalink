@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Profile, Version, Work } from "./types";
+import type { Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -121,6 +121,50 @@ export const supabaseRepo: Repo = {
     if (!unique.length) return {};
     const data = check(await db().storage.from("works").createSignedUrls(unique, SIGNED_TTL)) as { path: string | null; signedUrl: string }[];
     return Object.fromEntries(data.filter((d) => d.path).map((d) => [d.path as string, d.signedUrl]));
+  },
+
+  async createOrg(o) {
+    return check(await db().from("organizations").insert(o).select("*").single()) as Organization;
+  },
+  async getOrg(id) {
+    return check(await db().from("organizations").select("*").eq("id", id).maybeSingle()) as Organization | null;
+  },
+  async getOrgBySlug(slug) {
+    return check(await db().from("organizations").select("*").eq("slug", slug).maybeSingle()) as Organization | null;
+  },
+  async listOrgs(ids) {
+    let q = db().from("organizations").select("*");
+    if (ids) {
+      if (!ids.length) return [];
+      q = q.in("id", ids);
+    }
+    return check(await q) as Organization[];
+  },
+  async updateOrg(id, patch) {
+    return check(await db().from("organizations").update(patch).eq("id", id).select("*").single()) as Organization;
+  },
+  async addOrgMember(m) {
+    check(await db().from("org_members").upsert(m));
+  },
+  async listOrgMembers(orgId) {
+    return check(await db().from("org_members").select("*").eq("org_id", orgId)) as OrgMember[];
+  },
+  async listMemberships(userId) {
+    return check(await db().from("org_members").select("*").eq("user_id", userId)) as OrgMember[];
+  },
+  async addOrgNews(orgId, body) {
+    return check(await db().from("org_news").insert({ org_id: orgId, body_uz: body }).select("*").single()) as OrgNews;
+  },
+  async listOrgNews(orgId) {
+    return check(await db().from("org_news").select("*").eq("org_id", orgId).order("published_on", { ascending: false })) as OrgNews[];
+  },
+  async countPlatform() {
+    const [w, d, o] = await Promise.all([
+      db().from("works").select("id", { count: "exact", head: true }).eq("status", "published").eq("visibility", "public"),
+      db().from("profiles").select("id", { count: "exact", head: true }).eq("role", "designer"),
+      db().from("organizations").select("id", { count: "exact", head: true }),
+    ]);
+    return { works: w.count ?? 0, designers: d.count ?? 0, orgs: o.count ?? 0 };
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

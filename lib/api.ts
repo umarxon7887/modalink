@@ -2,12 +2,15 @@ import "server-only";
 import { z } from "zod";
 import { getRepo } from "@/lib/data";
 import { getSessionUser, type SessionUser } from "@/lib/data/session";
-import type { Profile, Work } from "@/lib/data/types";
+import type { Organization, Profile, Work } from "@/lib/data/types";
 
-export type ErrorCode = "unauthorized" | "validation" | "ai_timeout" | "ai_failed" | "limit_reached" | "not_found" | "forbidden" | "conflict";
+export type ErrorCode =
+  | "unauthorized" | "validation" | "ai_timeout" | "ai_failed" | "limit_reached" | "not_found" | "forbidden" | "conflict"
+  | "forbidden_role" | "already_exists" | "closed" | "vote_limit";
 
 const STATUS: Record<ErrorCode, number> = {
   unauthorized: 401, validation: 400, ai_timeout: 504, ai_failed: 502, limit_reached: 429, not_found: 404, forbidden: 403, conflict: 409,
+  forbidden_role: 403, already_exists: 409, closed: 409, vote_limit: 429,
 };
 
 export class ApiError extends Error {
@@ -60,4 +63,34 @@ export async function requireOwnedWork(workId: string): Promise<{ profile: Profi
   if (!work) throw new ApiError("not_found", "Ish topilmadi.");
   if (work.owner_id !== profile.id) throw new ApiError("forbidden", "Bu ish sizga tegishli emas.");
   return { profile, work };
+}
+
+/** Platform spec §0.2: role gate (designer | business). */
+export async function requireRole(role: Profile["role"]): Promise<Profile> {
+  const p = await requireProfile();
+  if ((p.role ?? "designer") !== role) {
+    throw new ApiError("forbidden_role", role === "business" ? "Bu amal faqat biznes akkauntlari uchun." : "Bu amal faqat dizaynerlar uchun.");
+  }
+  return p;
+}
+
+/** The signed-in user must be a member of the organization. */
+export async function requireOrgMember(orgId: string): Promise<{ profile: Profile; org: Organization }> {
+  const profile = await requireProfile();
+  const repo = getRepo();
+  const org = await repo.getOrg(orgId);
+  if (!org) throw new ApiError("not_found", "Tashkilot topilmadi.");
+  const members = await repo.listOrgMembers(orgId);
+  if (!members.some((m) => m.user_id === profile.id)) throw new ApiError("forbidden", "Siz bu tashkilot a'zosi emassiz.");
+  return { profile, org };
+}
+
+/** The business user's first organization (MVP: one org per business account). */
+export async function requireMyOrg(): Promise<{ profile: Profile; org: Organization }> {
+  const profile = await requireRole("business");
+  const repo = getRepo();
+  const [m] = await repo.listMemberships(profile.id);
+  const org = m ? await repo.getOrg(m.org_id) : null;
+  if (!org) throw new ApiError("not_found", "Avval tashkilot sahifasini yarating.");
+  return { profile, org };
 }

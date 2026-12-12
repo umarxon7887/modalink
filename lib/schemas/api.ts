@@ -11,7 +11,8 @@ export const ProfileInput = z.object({
   school: z.string().trim().max(120).optional().default(""),
   grad_year: z.coerce.number().int().min(1990).max(2035).optional(),
   contact_url: z.string().trim().max(200).optional().default(""),
-  open_to: z.array(z.enum(["freelance", "internship", "fulltime"])).default([]),
+  open_to: z.array(z.enum(["freelance", "internship", "fulltime", "contest"])).default([]),
+  role: z.enum(["designer", "business"]).default("designer"),
 });
 
 export const CreateWorkInput = z.object({ title: z.string().trim().max(80).optional() });

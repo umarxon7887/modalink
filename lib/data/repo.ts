@@ -1,5 +1,5 @@
 import type { SearchFilters } from "@/lib/search";
-import type { AiJob, Profile, Version, Work } from "./types";
+import type { AiJob, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -39,6 +39,19 @@ export interface Repo {
   putFile(path: string, bytes: Buffer, contentType: string): Promise<void>;
   readFile(path: string): Promise<{ bytes: Buffer; contentType: string } | null>;
   fileUrls(paths: string[]): Promise<Record<string, string>>;
+
+  // ---- organizations (platform §4.6) ----
+  createOrg(o: Omit<Organization, "id" | "created_at" | "verified"> & { verified?: boolean }): Promise<Organization>;
+  getOrg(id: string): Promise<Organization | null>;
+  getOrgBySlug(slug: string): Promise<Organization | null>;
+  listOrgs(ids?: string[]): Promise<Organization[]>;
+  updateOrg(id: string, patch: Partial<Organization>): Promise<Organization>;
+  addOrgMember(m: OrgMember): Promise<void>;
+  listOrgMembers(orgId: string): Promise<OrgMember[]>;
+  listMemberships(userId: string): Promise<OrgMember[]>;
+  addOrgNews(orgId: string, body: string): Promise<OrgNews>;
+  listOrgNews(orgId: string): Promise<OrgNews[]>;
+  countPlatform(): Promise<{ works: number; designers: number; orgs: number }>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

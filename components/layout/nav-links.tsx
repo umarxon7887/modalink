@@ -3,13 +3,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export function NavLinks({ handle }: { handle: string | null }) {
+export function NavLinks() {
   const pathname = usePathname();
+  // Platform spec §4: Katalog · Studio · Hamjamiyat · Takliflar · Yarmarka
   const items = [
-    { href: "/studio", label: "Studio" },
     { href: "/katalog", label: "Katalog" },
+    { href: "/studio", label: "Studio" },
     { href: "/hamjamiyat", label: "Hamjamiyat" },
-    { href: handle ? `/d/${handle}` : "/kirish", label: "Profil" },
+    { href: "/takliflar", label: "Takliflar" },
+    { href: "/yarmarka", label: "Yarmarka" },
   ];
   return (
     <nav aria-label="Asosiy navigatsiya" className="order-last -mx-1 flex w-full items-center gap-1 overflow-x-auto pb-2 md:order-none md:mx-0 md:w-auto md:pb-0">

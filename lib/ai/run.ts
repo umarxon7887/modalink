@@ -9,7 +9,7 @@ import { isDemoMode } from "./config";
 export interface AiJobCtx {
   profile: Profile;
   work: Work | null;
-  task: "render" | "variants" | "edit" | "fabric" | "analyze" | "search" | "translate";
+  task: string; // render | variants | edit | fabric | analyze | search | translate | org_autofill | brief | match | ...
   cost: number; // credits on success
 }
 

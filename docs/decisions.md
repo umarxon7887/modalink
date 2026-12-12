@@ -68,3 +68,13 @@ decision, why.
     run. Steps once keys are in `.env.local`: run migrations 0001→000N in the Supabase SQL editor,
     `supabase functions deploy embed`, `npm run seed`, set `DEMO_MODE=false`, then render, publish
     and search once and record latency/result here.
+18. **0003 written whole in stage 1.** Spec says stage 1 adds only the orgs part of 0003; the
+    complete file (orgs, offers, offer_matches, applications, judge_scores, votes, match_designers)
+    was written at once so the schema is reviewed in one place. Later stages only add code.
+19. **Onboarding order.** `/kirish` step 1 = role cards, step 2 = email, step 3 = profile form
+    (`/profil/yangi?rol=`), business then `/tashkilot/yangi`. The optional "upload 3 works" step for
+    designers points to Studio instead (cut for time). Org logo upload is not built; initials show.
+20. **SSRF guard limits.** `lib/safe-fetch.ts` blocks non-http(s), credentials, localhost/.local,
+    private/link-local/CGNAT/multicast IPs (v4, v6, v4-mapped) after DNS lookup, follows ≤3 redirects
+    with re-checks, 5 s timeout, 200 KB cap. DNS-rebinding between check and connect is not
+    covered (acceptable for the MVP).

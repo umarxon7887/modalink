@@ -64,3 +64,10 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] Saves rule, sharp pixel limit, variant count, eslint ignores, raw HEX → tokens
 - [x] Button colour rule (decisions #15)
 - [ ] Real-key smoke test (needs the owner's keys — decisions #17)
+
+## Stage 1 — Roles and organization
+- [x] 0003 migration (orgs + offers schema written in one file; decisions #18)
+- [x] Repo: organizations, members, news (local + Supabase)
+- [x] /kirish role cards (step 1) → email (step 2) → /profil/yangi (step 3); business → /tashkilot/yangi
+- [x] orgAutofill (Claude structured + demo), SSRF-safe site fetch
+- [x] /t/[slug] org page (header, stats, news); header nav Katalog · Studio · Hamjamiyat · Takliflar · Yarmarka + role badge

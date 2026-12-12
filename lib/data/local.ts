@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Profile, Version, Work } from "./types";
+import type { AiJob, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -16,12 +16,15 @@ interface Db {
   versions: Version[];
   saves: { user_id: string; work_id: string; created_at: string }[];
   ai_jobs: AiJob[];
+  organizations: Organization[];
+  org_members: OrgMember[];
+  org_news: OrgNews[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -174,6 +177,42 @@ export const localRepo: Repo = {
   async fileUrls(paths) {
     return Object.fromEntries(paths.map((p) => [p, `/api/files/${p.split("/").map(encodeURIComponent).join("/")}`]));
   },
+
+  createOrg: (o) =>
+    write((db) => {
+      if (db.organizations.some((x) => x.slug === o.slug)) throw Object.assign(new Error("slug_taken"), { code: "already_exists" });
+      const row: Organization = { verified: false, ...o, id: randomUUID(), created_at: now() };
+      db.organizations.push(row);
+      return row;
+    }),
+  getOrg: (id) => read((db) => db.organizations.find((o) => o.id === id) ?? null),
+  getOrgBySlug: (slug) => read((db) => db.organizations.find((o) => o.slug === slug) ?? null),
+  listOrgs: (ids) => read((db) => (ids ? db.organizations.filter((o) => ids.includes(o.id)) : [...db.organizations])),
+  updateOrg: (id, patch) =>
+    write((db) => {
+      const row = mustFind(db.organizations, id, "organization");
+      Object.assign(row, patch, { id });
+      return row;
+    }),
+  addOrgMember: (m) =>
+    write((db) => {
+      if (!db.org_members.some((x) => x.org_id === m.org_id && x.user_id === m.user_id)) db.org_members.push(m);
+    }),
+  listOrgMembers: (orgId) => read((db) => db.org_members.filter((m) => m.org_id === orgId)),
+  listMemberships: (userId) => read((db) => db.org_members.filter((m) => m.user_id === userId)),
+  addOrgNews: (orgId, body) =>
+    write((db) => {
+      const row: OrgNews = { id: randomUUID(), org_id: orgId, body_uz: body, published_on: now().slice(0, 10) };
+      db.org_news.push(row);
+      return row;
+    }),
+  listOrgNews: (orgId) => read((db) => db.org_news.filter((n) => n.org_id === orgId).sort((a, b) => b.published_on.localeCompare(a.published_on))),
+  countPlatform: () =>
+    read((db) => ({
+      works: db.works.filter((w) => w.status === "published" && w.visibility === "public").length,
+      designers: db.profiles.filter((p) => p.role !== "business").length,
+      orgs: db.organizations.length,
+    })),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {
