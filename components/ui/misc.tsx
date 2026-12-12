@@ -18,7 +18,7 @@ export function Badge({ tone = "neutral", className, children }: { tone?: BadgeT
     neutral: "bg-black/[0.06] text-ink",
   };
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-footnote font-medium", tones[tone], className)}>
+    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-footnote font-medium", tones[tone], className)}>
       {tone === "ready" && <span className="size-2 rounded-full bg-success" aria-hidden />}
       {tone === "ai" && <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden />}
       {children}
