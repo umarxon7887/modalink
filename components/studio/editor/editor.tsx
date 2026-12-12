@@ -39,7 +39,9 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
   const router = useRouter();
   const { work, sketch, result, current, byId, aiIndex, upsertVersions, update } = useWork(initial);
   const s = useEditor();
-  const [title, setTitle] = useState(initial.title);
+  // null = not being edited; shows the server title (which AI analysis may fill in)
+  const [titleDraft, setTitle] = useState<string | null>(null);
+  const title = titleDraft ?? work.title;
   const [bgUrl, setBgUrl] = useState<string | null>(sketch?.image_url ?? null);
   const [publishOpen, setPublishOpen] = useState(false);
   const centerRef = useRef<HTMLDivElement>(null);
@@ -69,14 +71,18 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
 
   // ---------- autosave: title (debounce 1 s) ----------
   useEffect(() => {
-    if (title === work.title || !title.trim()) return;
+    if (titleDraft === null || !titleDraft.trim() || titleDraft === work.title) return;
     const t = setTimeout(() => {
-      patchWork(work.id, { title: title.trim() })
-        .then(() => update((x) => ({ ...x, title: title.trim() })))
+      const next = titleDraft.trim();
+      patchWork(work.id, { title: next })
+        .then(() => {
+          update((x) => ({ ...x, title: next }));
+          setTitle((d) => (d === titleDraft ? null : d));
+        })
         .catch((e) => toast.error(e.message));
     }, 1000);
     return () => clearTimeout(t);
-  }, [title, work.title, work.id, update]);
+  }, [titleDraft, work.title, work.id, update]);
 
   const setCurrent = useCallback(
     async (v: VersionDTO) => {
