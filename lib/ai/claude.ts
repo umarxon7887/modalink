@@ -1,0 +1,94 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { ApiError } from "@/lib/api";
+import { AnalyzeResult, SearchParse } from "@/lib/schemas/analyze";
+import { MODELS } from "./config";
+import { ANALYZE_SYSTEM, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
+
+let anthropic: Anthropic | null = null;
+function client() {
+  if (!process.env.ANTHROPIC_API_KEY) throw new ApiError("ai_failed", "AI xizmati sozlanmagan (ANTHROPIC_API_KEY yo'q). DEMO_MODE=true bilan sinab ko'ring.");
+  anthropic ??= new Anthropic({ timeout: 90_000, maxRetries: 1 });
+  return anthropic;
+}
+
+// Server-side refusal fallback (Claude API docs): routes a declined request to a fallback model automatically.
+const FALLBACK = { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
+
+function mapError(e: unknown): never {
+  if (e instanceof ApiError) throw e;
+  if (e instanceof Anthropic.APIConnectionTimeoutError) throw new ApiError("ai_timeout", "AI juda uzoq javob berdi. Qaytadan urinib ko'ring.");
+  if (e instanceof Anthropic.RateLimitError) throw new ApiError("ai_failed", "AI hozir band. Bir daqiqadan keyin urinib ko'ring.");
+  if (e instanceof Anthropic.APIError) {
+    console.error("[claude]", e.status, e.message);
+    throw new ApiError("ai_failed", "AI tahlili chiqmadi, qaytadan urinib ko'ring.");
+  }
+  console.error("[claude]", e);
+  throw new ApiError("ai_failed", "AI tahlili chiqmadi, qaytadan urinib ko'ring.");
+}
+
+/** Short Uzbek → English translation before the image model (spec §4.2 "Tarjima"). */
+export async function translateToEnglish(textUz: string): Promise<string> {
+  if (!textUz.trim()) return "";
+  try {
+    const res = await client().beta.messages.create({
+      model: MODELS.claude,
+      max_tokens: 400,
+      ...FALLBACK,
+      output_config: { effort: "low" },
+      system: TRANSLATE_SYSTEM,
+      messages: [{ role: "user", content: textUz }],
+    });
+    if (res.stop_reason === "refusal") throw new ApiError("ai_failed", "Tavsifni tarjima qilib bo'lmadi. Boshqacha yozib ko'ring.");
+    const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
+    return text || textUz;
+  } catch (e) {
+    mapError(e);
+  }
+}
+
+const img = (png: Buffer) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/png" as const, data: png.toString("base64") } });
+
+/** F5 + F6 in one call: advisor + tags, forced to the spec JSON via structured output, then zod-checked. */
+export async function analyzeGarment(renderPng: Buffer, sketchPng?: Buffer | null): Promise<AnalyzeResult> {
+  try {
+    const res = await client().beta.messages.parse({
+      model: MODELS.claude,
+      max_tokens: 4000,
+      ...FALLBACK,
+      output_config: { effort: "medium", format: betaZodOutputFormat(AnalyzeResult) },
+      system: ANALYZE_SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: [
+            img(renderPng),
+            ...(sketchPng ? [img(sketchPng), { type: "text" as const, text: "The second image is the designer's original sketch." }] : []),
+            { type: "text" as const, text: "Analyze this garment and return the JSON." },
+          ],
+        },
+      ],
+    });
+    if (res.stop_reason === "refusal") throw new ApiError("ai_failed", "AI bu rasmni tahlil qila olmadi. Boshqa versiyani tanlang.");
+    return AnalyzeResult.parse(res.parsed_output);
+  } catch (e) {
+    mapError(e);
+  }
+}
+
+/** Katalog: Uzbek natural-language query → English keywords + filters (spec §4.2). */
+export async function parseSearchQuery(query: string): Promise<SearchParse> {
+  try {
+    const res = await client().beta.messages.parse({
+      model: MODELS.claude,
+      max_tokens: 800,
+      ...FALLBACK,
+      output_config: { effort: "low", format: betaZodOutputFormat(SearchParse) },
+      messages: [{ role: "user", content: searchPrompt(query) }],
+    });
+    return SearchParse.parse(res.parsed_output);
+  } catch (e) {
+    mapError(e);
+  }
+}

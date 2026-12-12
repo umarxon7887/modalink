@@ -152,7 +152,7 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
       const sk = await saveDrawing();
       if (!sk) throw new Error("Avval eskiz yuklang yoki chizing.");
       const st = useEditor.getState();
-      const { version } = await postJson<{ version: VersionDTO }>("/api/ai/render", {
+      const { version, warning_uz } = await postJson<{ version: VersionDTO; warning_uz?: string }>("/api/ai/render", {
         work_id: work.id,
         sketch_version_id: sk.id,
         description_uz: st.description,
@@ -162,6 +162,7 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
       upsertVersions([version], { current_version_id: version.id, garment_type: st.garment });
       useEditor.getState().set({ compare: false });
       toast.success("Render tayyor — qoralama sifatida saqlandi");
+      if (warning_uz) toast.info(warning_uz);
     });
   }, [run, saveDrawing, work.id, upsertVersions]);
 
@@ -170,7 +171,7 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
     const mask = exportMask();
     if (!mask) return toast.error("Avval cho'tka bilan joyni belgilang.");
     await run("edit", async () => {
-      const { version } = await postJson<{ version: VersionDTO }>("/api/ai/edit", {
+      const { version, warning_uz } = await postJson<{ version: VersionDTO; warning_uz?: string }>("/api/ai/edit", {
         work_id: work.id,
         base_version_id: result.id,
         mask_png: mask,
@@ -179,6 +180,7 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
       upsertVersions([version], { current_version_id: version.id });
       useEditor.getState().set({ mask: [], instruction: "", tool: "pen", compare: true });
       toast.success("Belgilangan joy o'zgartirildi");
+      if (warning_uz) toast.info(warning_uz);
     });
   }, [result, run, work.id, upsertVersions]);
 

@@ -1,0 +1,53 @@
+/** Spec §4.2 prompts (English). Variables in {braces} are filled by the helpers below. */
+
+export const renderPrompt = (p: { garment: string; description: string; style: string }) =>
+  `Turn this fashion design sketch into a photorealistic product photo of the real garment.
+Garment: ${p.garment}. Description from designer: ${p.description || "none"}. Style: ${p.style}.
+Keep the exact silhouette, proportions, seams, pockets and details from the sketch.
+Show the garment on an invisible mannequin, front view, centered, soft studio lighting, plain light warm-grey background (#F2F2F2).
+Realistic fabric texture and natural drape. No text, no watermark, no sketch lines in the output.`;
+
+export const variantPrompt = (p: { hex: string[]; name: string }) =>
+  `Recolor this garment using this palette: ${p.hex.join(", ")} (${p.name}).
+Change only the colors of the fabric. Keep the silhouette, fabric texture, folds, lighting, background and camera angle exactly the same.`;
+
+export const editPrompt = (instruction: string) =>
+  `Image 1 is a garment photo. Image 2 is the same photo with an area marked in purple.
+Apply this change ONLY inside the purple-marked area: ${instruction}.
+Everything outside the marked area must stay pixel-identical to Image 1.
+The output must look like Image 1 with the change applied and must not contain any purple marking.`;
+
+export const fabricPrompt = () =>
+  "Apply the fabric/print from image 2 to the garment in image 1. Keep silhouette, folds, lighting and background unchanged. Scale the pattern realistically.";
+
+export const fabricNamedPrompt = (fabric: string) =>
+  `Change the fabric of the garment in this photo to ${fabric}. Keep silhouette, folds, colors, lighting and background unchanged. Make the ${fabric} texture realistic and correctly scaled.`;
+
+export const TRANSLATE_SYSTEM =
+  "You translate short Uzbek (Latin or Cyrillic) fashion design notes into concise English for an image model. Return only the English translation, no quotes, no commentary. Keep garment, fabric, color and detail words precise.";
+
+export const ANALYZE_SYSTEM = `You are a supportive senior fashion design mentor for young designers in Uzbekistan.
+Analyze the attached garment image (and the original sketch if provided).
+Return ONLY JSON matching this schema:
+{
+  "tags": {
+    "style": [string], "garment_type": string, "fabric": [string],
+    "colors": [{"hex": string, "name_en": string, "name_uz": string}],
+    "season": [string], "occasion": [string], "keywords": [string]
+  },
+  "tags_uz": { same keys, values in Uzbek (Latin) },
+  "title_uz": string,           // short work title, max 6 words
+  "description_uz": string,     // 2 sentences for the portfolio
+  "advice_uz": {
+    "strengths": [string],      // 2-3 items
+    "improvements": [string],   // 2-3 concrete, actionable tips
+    "business_fit": [string]    // 2-3 types of businesses this fits
+  }
+}
+All *_uz text must be in Uzbek Latin script, friendly and concise.
+English tag values are lowercase; style uses words like "minimalist", "ethno", "streetwear", "classic", "avant-garde"; season uses "summer", "spring", "autumn", "winter".`;
+
+export const searchPrompt = (query: string) =>
+  `Convert this Uzbek search query into JSON: {"keywords_en": [..], "filters": {"garment_type"?, "style"?, "city"?, "season"?}}.
+"city" is an array of Uzbek city names exactly as written by the user (e.g. "Toshkent", "Samarqand"). Use English for keywords, garment_type, style and season.
+Query: ${query}`;
