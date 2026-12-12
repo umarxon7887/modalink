@@ -4,7 +4,7 @@ import { MatchBadge } from "@/components/platform/match";
 import { formatUzs } from "@/lib/brief-parse";
 import type { OfferCardDTO } from "@/lib/offers";
 import { OFFER_TYPE_UZ } from "@/lib/schemas/platform";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 const STATUS_UZ: Record<string, string> = { draft: "Qoralama", open: "Ochiq", in_progress: "Jarayonda", closed: "Yopilgan", judged: "Yakunlangan" };
 
@@ -35,7 +35,7 @@ export function OfferCard({ offer, score, why, action, className }: { offer: Off
         <div className="flex min-w-0 items-center gap-1">
           <dt className="sr-only">Muddat</dt>
           <CalendarDays className="size-3.5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
-          <dd className="truncate">{offer.deadline ? new Date(offer.deadline).toLocaleDateString("uz-UZ") : "—"}</dd>
+          <dd className="truncate">{offer.deadline ? formatDate(offer.deadline) : "—"}</dd>
         </div>
         <div className="flex min-w-0 items-center gap-1">
           <dt className="sr-only">Joylashuv</dt>

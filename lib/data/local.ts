@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks, scoreWork } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -22,12 +22,13 @@ interface Db {
   offers: Offer[];
   offer_matches: OfferMatch[];
   notifications: Notification[];
+  applications: Application[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -278,6 +279,25 @@ export const localRepo: Repo = {
       return m;
     }),
   listDesigners: (limit = 200) => read((db) => db.profiles.filter((p) => p.role !== "business").sort(byNewest).slice(0, limit)),
+
+  createApplication: (a) =>
+    write((db) => {
+      if (db.applications.some((x) => x.offer_id === a.offer_id && x.designer_id === a.designer_id)) {
+        throw Object.assign(new Error("duplicate"), { code: "already_exists" });
+      }
+      const row: Application = { stage: "new", vote_count: 0, judge_score: null, final_score: null, ...a, id: randomUUID(), created_at: now() };
+      db.applications.push(row);
+      return row;
+    }),
+  getApplication: (id) => read((db) => db.applications.find((a) => a.id === id) ?? null),
+  listApplications: (q) =>
+    read((db) => db.applications.filter((a) => (!q.offerId || a.offer_id === q.offerId) && (!q.designerId || a.designer_id === q.designerId)).sort(byNewest)),
+  updateApplication: (id, patch) =>
+    write((db) => {
+      const row = mustFind(db.applications, id, "application");
+      Object.assign(row, patch, { id });
+      return row;
+    }),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {

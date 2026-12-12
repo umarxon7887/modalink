@@ -100,3 +100,7 @@ ${UNTRUSTED_NOTE}`;
 
 export const explainUser = (p: { query: string; candidates: unknown }) =>
   `<request>${p.query}</request>\n<candidates>${JSON.stringify(p.candidates)}</candidates>`;
+
+export const SUMMARIZE_SYSTEM = `Given the brief and these designer responses (price, deadline, message, match reasons), write ONE Uzbek Latin sentence comparing the top 3 by their distinct strengths (style fit, technique, speed/price). Use first names. Return JSON {"summary_uz": string, "best_ids": [string]}. ${UNTRUSTED_NOTE}`;
+
+export const PICK_WORKS_SYSTEM = `Pick the designer's 3 works that best fit the brief (style, garment, fabric, colours, season). Return JSON {"work_ids": [string]} with exactly the ids given, best first. ${UNTRUSTED_NOTE}`;

@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks, scoreWork } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Application, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -251,6 +251,27 @@ export const supabaseRepo: Repo = {
   },
   async listDesigners(limit = 200) {
     return check(await db().from("profiles").select("*").eq("role", "designer").order("created_at", { ascending: false }).limit(limit)) as Profile[];
+  },
+
+  async createApplication(a) {
+    try {
+      return check(await db().from("applications").insert(a).select("*").single()) as Application;
+    } catch (e) {
+      if ((e as { code?: string }).code === "handle_taken") throw Object.assign(new Error("duplicate"), { code: "already_exists" });
+      throw e;
+    }
+  },
+  async getApplication(id) {
+    return check(await db().from("applications").select("*").eq("id", id).maybeSingle()) as Application | null;
+  },
+  async listApplications(q) {
+    let query = db().from("applications").select("*");
+    if (q.offerId) query = query.eq("offer_id", q.offerId);
+    if (q.designerId) query = query.eq("designer_id", q.designerId);
+    return check(await query.order("created_at", { ascending: false })) as Application[];
+  },
+  async updateApplication(id, patch) {
+    return check(await db().from("applications").update(patch).eq("id", id).select("*").single()) as Application;
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

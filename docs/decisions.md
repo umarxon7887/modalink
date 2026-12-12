@@ -94,3 +94,11 @@ decision, why.
 26. **explainMatches output** is `{items: [...]}` (structured outputs need an object root); same fields
     as the spec's array. Anonymous Katalog searches are not charged to a profile but stay IP-limited.
     Katalog "Rang" filter not built (colour words work through the AI query instead).
+27. **Kanban keyboard.** dnd-kit's default keyboard step is 25 px, which never reaches the next
+    column; a custom `coordinateGetter` jumps Left/Right between column centres. Each card also has a
+    "Keyingi bosqichga o'tkazish" button. Columns: Yangi → Ko'rib chiqildi → Suhbat → Tanlandi
+    ("rejected" exists in data but has no column in the MVP).
+28. **Deterministic formatting in client components.** `toLocaleDateString("uz-UZ")`/`toLocaleString`
+    differ between Node ICU and Chrome and caused a hydration error (#418); dates use `formatDate`
+    (dd.mm.yyyy, Tashkent) and money uses a fixed `formatUzs`. Designer rating shows "Yangi" until
+    business reviews exist.

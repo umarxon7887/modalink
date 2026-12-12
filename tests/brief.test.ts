@@ -21,3 +21,13 @@ describe("brief parsing (demo script, spec §10)", () => {
     expect(parseDeadline("10 kun", today)).toBe("2026-12-22");
   });
 });
+
+import { formatUzs } from "@/lib/brief-parse";
+describe("formatUzs", () => {
+  it("is deterministic", () => {
+    expect(formatUzs(3_000_000)).toBe("3 mln so'm");
+    expect(formatUzs(1_500_000)).toBe("1,5 mln so'm");
+    expect(formatUzs(500_000)).toBe("500 000 so'm");
+    expect(formatUzs(null)).toBe("—");
+  });
+});

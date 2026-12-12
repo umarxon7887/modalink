@@ -23,3 +23,12 @@ export function timeAgoUz(iso: string, now: Date = new Date()): string {
   if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} kun oldin`;
   return new Date(iso).toLocaleDateString("uz-UZ");
 }
+
+/** Deterministic dd.mm.yyyy (same on server and client; avoids locale-based hydration mismatches). */
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const t = new Date(d.getTime() + 5 * 3600_000); // Asia/Tashkent
+  return `${String(t.getUTCDate()).padStart(2, "0")}.${String(t.getUTCMonth() + 1).padStart(2, "0")}.${t.getUTCFullYear()}`;
+}

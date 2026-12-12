@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/utils";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OfferCard } from "@/components/offers/offer-card";
@@ -60,7 +61,7 @@ export default async function OrgPage({ params }: PageProps<"/t/[slug]">) {
                 <ul className="space-y-3">
                   {news.map((n) => (
                     <li key={n.id}>
-                      <p className="text-footnote text-muted">{new Date(n.published_on).toLocaleDateString("uz-UZ")}</p>
+                      <p className="text-footnote text-muted">{formatDate(n.published_on)}</p>
                       <p className="text-subhead">{n.body_uz}</p>
                     </li>
                   ))}

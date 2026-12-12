@@ -26,8 +26,12 @@ export function parseCount(text: string): number | null {
   return m ? parseInt(m[1], 10) : null;
 }
 
+/** Deterministic (server = client) money label: "3 mln so'm", "1,5 mln so'm", "500 000 so'm". */
 export function formatUzs(n: number | null | undefined): string {
   if (n == null) return "—";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString("uz-UZ", { maximumFractionDigits: 1 })} mln so'm`;
-  return `${n.toLocaleString("uz-UZ")} so'm`;
+  if (n >= 1_000_000) {
+    const m = Math.round((n / 1_000_000) * 10) / 10;
+    return `${String(m).replace(".", ",")} mln so'm`;
+  }
+  return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} so'm`;
 }

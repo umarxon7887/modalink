@@ -29,3 +29,12 @@ export async function signUp(page: Page, name: string, handle: string, role: "de
   await page.getByLabel(/handle/).fill(handle);
   await page.getByRole("button", { name: "Profilni saqlash" }).click();
 }
+
+/** Sign in as an existing account (seed designers: `${handle}@seed.modalink.local`). */
+export async function signIn(page: Page, email: string, role: "designer" | "business", next: string) {
+  await page.context().clearCookies();
+  await page.goto(`/kirish?rol=${role === "business" ? "biznes" : "dizayner"}&next=${encodeURIComponent(next)}`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Kirish", exact: true }).last().click();
+  await page.waitForURL((u) => u.pathname === next.split("?")[0]);
+}

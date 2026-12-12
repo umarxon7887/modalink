@@ -84,3 +84,10 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] explainMatches (Claude batch, structured; demo builds specific reasons from each designer's works), 10-min query_hash cache
 - [x] preview-matches (debounced, no save), publish → embedding + top-12 offer_matches + notifications
 - [x] Katalog: understood chips (removable), MatchBadge + hover/focus "nega mos", Ishlar/Dizaynerlar, Mato/Tajriba/ready filters, sort (Yangi/Mashhur/AI: menga mos), curated blocks
+
+## Stage 4 — Responses
+- [x] applications repo (local + Supabase), ApplicationInput, STAGES
+- [x] summarizeResponses / pickBestWorks (Claude + demo), buildResponses (scores from offer_matches or computed + reasons)
+- [x] Designer: /takliflar tabs Menga mos · Hammasi · Mening javoblarim; reply dialog with AI-preselected works
+- [x] Business: /takliflar/[id] Solishtirish (subgrid-aligned cards), Kanban (@dnd-kit pointer + keyboard + "Keyingi bosqichga" button), Ro'yxat (sortable)
+- [x] Stage change → notification; "Tanlandi" → offer in_progress (chat opens in stage 5)

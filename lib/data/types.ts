@@ -190,3 +190,20 @@ export interface Notification {
   read_at: string | null;
   created_at: string;
 }
+
+export type ApplicationStage = "new" | "reviewed" | "interview" | "selected" | "rejected";
+
+export interface Application {
+  id: string;
+  offer_id: string;
+  designer_id: string;
+  message_uz: string | null;
+  price_uzs: number | null;
+  days: number | null;
+  work_ids: string[];
+  stage: ApplicationStage;
+  vote_count: number;
+  judge_score: number | null;
+  final_score: number | null;
+  created_at: string;
+}

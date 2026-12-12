@@ -3,9 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError } from "@/lib/api";
 import { AnalyzeResult, SearchParse } from "@/lib/schemas/analyze";
-import { BriefResult, type ExplainCandidate, MatchExplanations, OrgAutofill, RefineResult } from "@/lib/schemas/platform";
+import { BestWorks, BriefResult, type ExplainCandidate, MatchExplanations, OrgAutofill, RefineResult, ResponsesSummary } from "@/lib/schemas/platform";
 import { MODELS } from "./config";
-import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, EXPLAIN_SYSTEM, explainUser, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
+import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, EXPLAIN_SYSTEM, explainUser, PICK_WORKS_SYSTEM, SUMMARIZE_SYSTEM, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
 
 let anthropic: Anthropic | null = null;
 function client() {
@@ -149,3 +149,9 @@ export async function explainMatches(query: string, candidates: ExplainCandidate
   }));
   return (await structured(MatchExplanations, EXPLAIN_SYSTEM, explainUser({ query, candidates: slim }), "low", 3000)).items;
 }
+
+export const summarizeResponses = (brief: unknown, responses: unknown) =>
+  structured(ResponsesSummary, SUMMARIZE_SYSTEM, `Brief: ${JSON.stringify(brief)}\n<request>${JSON.stringify(responses)}</request>`);
+
+export const pickBestWorks = (brief: unknown, works: unknown) =>
+  structured(BestWorks, PICK_WORKS_SYSTEM, `Brief: ${JSON.stringify(brief)}\n<candidates>${JSON.stringify(works)}</candidates>`);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { a11y, guard, signUp } from "./helpers";
+import { a11y, guard, signIn, signUp } from "./helpers";
 
 test("stage 1: business picks a role, AI fills the org page, org page shows", async ({ page }) => {
   const errors = guard(page);
@@ -54,6 +54,75 @@ test("stage 1: business picks a role, AI fills the org page, org page shows", as
   await a11y(page);
   await page.goto("/t/atlas-test-moda");
   await expect(page.getByRole("link", { name: /milliy naqshli ko'ylak/i })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("stage 4: designers reply with AI-picked works; business compares, moves cards (mouse + keyboard)", async ({ page }) => {
+  const errors = guard(page);
+  // the offer published by the stage 1 test
+  await signIn(page, "atlas-vakil@e2e.test", "business", "/takliflar");
+  await page.getByRole("link", { name: /milliy naqshli ko'ylak/i }).first().click();
+  await page.waitForURL(/\/takliflar\/[0-9a-f-]{36}$/);
+  const offerUrl = page.url();
+
+  const designers = [
+    { email: "dilnoza-k@seed.modalink.local", price: "2800000", days: "12", msg: "Milliy naqsh va adras bilan ko'p ishlaganman." },
+    { email: "aziza-t@seed.modalink.local", price: "3000000", days: "14", msg: "Ipak va atlas bilan klassik siluetlar qilaman." },
+    { email: "malika-r@seed.modalink.local", price: "1900000", days: "7", msg: "Minimal siluet, tez topshiraman." },
+  ];
+  for (const [i, d] of designers.entries()) {
+    await signIn(page, d.email, "designer", "/takliflar");
+    if (i === 0) {
+      await expect(page.getByTestId("offer-list")).toContainText(/milliy naqshli ko'ylak/i);
+      await expect(page.getByTestId("offer-list").getByText("Nega mos:").first()).toBeVisible();
+      await a11y(page);
+    }
+    await page.goto(offerUrl);
+    await page.getByRole("button", { name: "Javob berish" }).click();
+    const dlg = page.getByRole("dialog");
+    await expect(dlg.getByTestId("reply-works").locator("input:checked")).not.toHaveCount(0);
+    await dlg.getByLabel("Xabaringiz").fill(d.msg);
+    await dlg.getByLabel("Narx (so'm)").fill(d.price);
+    await dlg.getByLabel("Muddat (kun)").fill(d.days);
+    await dlg.getByRole("button", { name: "Javob yuborish" }).click();
+    await expect(page.getByTestId("my-application")).toContainText("Yangi");
+  }
+
+  await signIn(page, "atlas-vakil@e2e.test", "business", "/takliflar");
+  await page.goto(offerUrl);
+  await expect(page.getByTestId("response-count")).toHaveText("3 ta javob keldi");
+  await expect(page.getByRole("note")).toContainText("javob briefga eng mos");
+  await expect(page.getByTestId("compare-card")).toHaveCount(3);
+  await a11y(page);
+
+  // kanban: keyboard drag (space → arrow → space) and the "next stage" button
+  await page.getByRole("tab", { name: "Kanban" }).click();
+  await expect(page.getByTestId("column-new").getByTestId("kanban-card")).toHaveCount(3);
+  await page.getByTestId("column-new").getByRole("button", { name: "Keyingi bosqichga o'tkazish" }).first().click();
+  await expect(page.getByTestId("column-reviewed").getByTestId("kanban-card")).toHaveCount(1);
+  const handle = page.getByTestId("column-new").getByTestId("kanban-card").first().locator("[aria-roledescription], [role=button]").first();
+  await page.waitForTimeout(600); // let the previous move settle
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("column-new").getByTestId("kanban-card")).toHaveCount(1);
+  // mouse drag into "Tanlandi"
+  const card = page.getByTestId("column-reviewed").getByTestId("kanban-card").first().locator("[role=button]").first();
+  const target = page.getByTestId("column-selected");
+  const a = (await card.boundingBox())!;
+  const b = (await target.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 2, b.y + 60, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.getByTestId("column-selected").getByTestId("kanban-card")).toHaveCount(1);
+  await a11y(page);
+  await page.getByRole("tab", { name: "Ro'yxat" }).click();
+  await expect(page.getByRole("table")).toContainText("Tanlandi");
   expect(errors).toEqual([]);
 });
 

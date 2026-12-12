@@ -218,3 +218,28 @@ export async function demoExplainMatches(queryKeywordsEn: string[], candidates: 
     return { id: c.id, score_adj: adj, why_uz: why.split(" ").slice(0, 18).join(" ") };
   });
 }
+
+export interface ResponseFacts {
+  id: string;
+  first_name: string;
+  score: number;
+  price_uzs: number | null;
+  days: number | null;
+  ethno: boolean; // strongest in national patterns
+}
+
+/** DEMO summarizeResponses: one sentence naming each of the top 3 by a distinct strength (spec §4.8 example). */
+export async function demoSummarizeResponses(r: ResponseFacts[]): Promise<import("@/lib/schemas/platform").ResponsesSummary> {
+  await demoDelay();
+  if (!r.length) return { summary_uz: "Hali javob yo'q.", best_ids: [] };
+  const byScore = [...r].sort((a, b) => b.score - a.score);
+  const fit = byScore[0];
+  const rest = byScore.filter((x) => x.id !== fit.id);
+  const ethno = rest.find((x) => x.ethno) ?? null;
+  const cheapFast = [...rest.filter((x) => x.id !== ethno?.id)].sort((a, b) => (a.price_uzs ?? 9e15) + (a.days ?? 999) * 1e5 - ((b.price_uzs ?? 9e15) + (b.days ?? 999) * 1e5))[0] ?? null;
+  const parts = [`${fit.first_name} — uslub bo'yicha eng yaqin`];
+  if (ethno) parts.push(`${ethno.first_name} — milliy naqshda eng kuchli`);
+  if (cheapFast) parts.push(`${cheapFast.first_name} — eng tez va arzon`);
+  const best = [fit, ethno, cheapFast].filter((x): x is ResponseFacts => !!x);
+  return { summary_uz: `${best.length} ta javob briefga eng mos. ${parts.join(", ")}.`, best_ids: best.map((x) => x.id) };
+}

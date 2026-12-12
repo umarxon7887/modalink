@@ -1,6 +1,6 @@
 import type { SearchFilters } from "@/lib/search";
 import type { WorkSim } from "@/lib/matching";
-import type { AiJob, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -74,6 +74,12 @@ export interface Repo {
   /** work_id → number of saves since `sinceIso` (Haftaning dizayneri formula). */
   saveCountsSince(sinceIso: string): Promise<Map<string, number>>;
   listDesigners(limit?: number): Promise<Profile[]>;
+
+  // ---- applications (platform §4.8) ----
+  createApplication(a: Omit<Application, "id" | "created_at" | "stage" | "vote_count" | "judge_score" | "final_score">): Promise<Application>;
+  getApplication(id: string): Promise<Application | null>;
+  listApplications(q: { offerId?: string; designerId?: string }): Promise<Application[]>;
+  updateApplication(id: string, patch: Partial<Application>): Promise<Application>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

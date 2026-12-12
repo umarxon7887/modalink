@@ -1,13 +1,19 @@
+import { formatDate } from "@/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrgLogo } from "@/components/org/org-header";
 import { MatchBadge, WhyFit } from "@/components/platform/match";
+import { ReplyDialog } from "@/components/offers/reply-dialog";
+import { ResponsesView } from "@/components/offers/responses-view";
 import { Avatar } from "@/components/ui/misc";
+import { buildResponses } from "@/lib/applications";
+import { toWorkCards } from "@/lib/data/dto";
+import { STAGE_UZ } from "@/lib/schemas/platform";
 import { Card } from "@/components/ui/misc";
 import { formatUzs } from "@/lib/brief-parse";
 import { getRepo } from "@/lib/data";
-import { getSessionUser } from "@/lib/data/session";
+import { getCurrentProfile, getSessionUser } from "@/lib/data/session";
 import { withOrgs } from "@/lib/offers";
 import { OFFER_TYPE_UZ } from "@/lib/schemas/platform";
 
@@ -29,13 +35,19 @@ export default async function OfferPage({ params }: PageProps<"/takliflar/[id]">
   const [dto] = await withOrgs([offer]);
   const b = offer.brief;
   const matches = isMember ? await repo.listOfferMatches({ offerId: offer.id }) : [];
+  const viewer = user ? await getCurrentProfile() : null;
+  const isDesigner = viewer?.role === "designer";
+  const myMatch = isDesigner ? (await repo.listOfferMatches({ designerId: viewer.id })).find((m) => m.offer_id === offer.id) ?? null : null;
+  const myApp = isDesigner ? (await repo.listApplications({ offerId: offer.id, designerId: viewer.id }))[0] ?? null : null;
+  const myWorks = isDesigner && !myApp ? await toWorkCards(await repo.listWorksByOwner(viewer.id, { publishedOnly: true })) : [];
+  const responses = isMember && viewer ? await buildResponses(viewer, offer) : null;
   const matchProfiles = new Map((await repo.listProfiles(matches.map((m) => m.designer_id))).map((p) => [p.id, p]));
   const rows: [string, string][] = [
     ["Turi", OFFER_TYPE_UZ[offer.type]],
     ["Natija", b.deliverables_uz],
     ["Kiyim turi", b.garment_type],
     ["Mato", b.fabric.join(", ") || "—"],
-    ["Muddat", b.deadline ? new Date(b.deadline).toLocaleDateString("uz-UZ") : "—"],
+    ["Muddat", b.deadline ? formatDate(b.deadline) : "—"],
     ["Byudjet", formatUzs(b.budget_uzs)],
     ["Joylashuv", b.location_uz],
   ];
@@ -55,7 +67,21 @@ export default async function OfferPage({ params }: PageProps<"/takliflar/[id]">
           )}
         </div>
         {offer.status === "draft" && <span className="rounded-full border border-separator px-3 py-1 text-footnote">Qoralama</span>}
+        {isDesigner && offer.status === "open" && !myApp && (
+          <ReplyDialog offerId={offer.id} contest={offer.type === "contest"} works={myWorks.map((w) => ({ id: w.id, title: w.title, cover_url: w.cover_url }))} />
+        )}
+        {myApp && (
+          <span className="rounded-full bg-black/[0.06] px-3 py-1.5 text-subhead" data-testid="my-application">
+            Javobingiz: {STAGE_UZ[myApp.stage]}
+          </span>
+        )}
       </div>
+      {myMatch && (
+        <div className="mt-4 flex max-w-[760px] flex-wrap items-start gap-3">
+          <MatchBadge score={myMatch.score} label="Sizga" />
+          {myMatch.why_uz && <WhyFit text={myMatch.why_uz} className="min-w-0 flex-1" />}
+        </div>
+      )}
       <Card className="mt-6 max-w-[760px] p-6">
         <p className="text-body">{b.description_uz}</p>
         <dl className="mt-4 divide-y divide-separator/70">
@@ -68,6 +94,12 @@ export default async function OfferPage({ params }: PageProps<"/takliflar/[id]">
         </dl>
         {offer.prize_uz && <p className="mt-4 text-subhead"><span className="font-semibold">Sovrin:</span> {offer.prize_uz}</p>}
       </Card>
+      {isMember && responses && (
+        <section aria-labelledby="resp-h" className="mt-8">
+          <h2 id="resp-h" className="sr-only">Javoblar</h2>
+          <ResponsesView initial={responses.responses} summary={responses.summary?.summary_uz ?? null} />
+        </section>
+      )}
       {isMember && matches.length > 0 && (
         <section aria-labelledby="matches-h" className="mt-8">
           <h2 id="matches-h" className="text-title2">AI {matches.length} ta mos dizayner topdi</h2>

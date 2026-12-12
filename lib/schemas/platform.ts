@@ -113,3 +113,23 @@ export interface ExplainCandidate {
   style_summary: string | null;
   works: { title: string; tags: import("@/lib/schemas/analyze").Tags | null; tags_uz: import("@/lib/schemas/analyze").Tags | null }[];
 }
+
+// ---- responses (spec §4.8, §5) ----
+export const ResponsesSummary = z.object({ summary_uz: z.string(), best_ids: z.array(z.string()) });
+export type ResponsesSummary = z.infer<typeof ResponsesSummary>;
+export const BestWorks = z.object({ work_ids: z.array(z.string()) });
+
+export const ApplicationInput = z.object({
+  message_uz: z.string().trim().min(5).max(1000),
+  price_uzs: z.number().int().min(0).max(10_000_000_000).nullable().optional(),
+  days: z.number().int().min(1).max(365).nullable().optional(),
+  work_ids: z.array(z.string().uuid()).min(1).max(3),
+});
+export const STAGES = ["new", "reviewed", "interview", "selected", "rejected"] as const;
+export const STAGE_UZ: Record<(typeof STAGES)[number], string> = {
+  new: "Yangi",
+  reviewed: "Ko'rib chiqildi",
+  interview: "Suhbat",
+  selected: "Tanlandi",
+  rejected: "Rad etildi",
+};
