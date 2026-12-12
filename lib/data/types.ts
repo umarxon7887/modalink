@@ -168,3 +168,25 @@ export interface Offer {
   published_at: string | null;
   created_at: string;
 }
+
+export interface OfferMatch {
+  offer_id: string;
+  designer_id: string;
+  score: number;
+  why_uz: string | null;
+  work_ids: string[];
+  notified_at: string | null;
+}
+
+export type NotificationKind = "message" | "offer_match" | "application" | "stage_change" | "contest_result" | "meeting";
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  kind: NotificationKind;
+  title_uz: string;
+  body_uz: string | null;
+  href: string | null;
+  read_at: string | null;
+  created_at: string;
+}

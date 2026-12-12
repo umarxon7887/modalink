@@ -3,9 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { ApiError } from "@/lib/api";
 import { AnalyzeResult, SearchParse } from "@/lib/schemas/analyze";
-import { BriefResult, OrgAutofill, RefineResult } from "@/lib/schemas/platform";
+import { BriefResult, type ExplainCandidate, MatchExplanations, OrgAutofill, RefineResult } from "@/lib/schemas/platform";
 import { MODELS } from "./config";
-import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
+import { ANALYZE_SYSTEM, BRIEF_SYSTEM, briefUser, EXPLAIN_SYSTEM, explainUser, ORG_AUTOFILL_SYSTEM, REFINE_SYSTEM, refineUser, searchPrompt, TRANSLATE_SYSTEM } from "./prompts";
 
 let anthropic: Anthropic | null = null;
 function client() {
@@ -140,3 +140,12 @@ export async function structureBrief(p: { text: string; type: string; image?: Bu
 }
 
 export const refineBrief = (p: { brief: unknown; question: string; answer: string }) => structured(RefineResult, REFINE_SYSTEM, refineUser(p));
+
+/** explainMatches (spec §5, batch): one call for up to 12 candidates. */
+export async function explainMatches(query: string, candidates: ExplainCandidate[]) {
+  const slim = candidates.map((c) => ({
+    id: c.id, city: c.city, open_to: c.open_to, style_summary: c.style_summary,
+    works: c.works.map((w) => ({ title: w.title, style: w.tags?.style, garment: w.tags?.garment_type, fabric: w.tags?.fabric, colors: w.tags?.colors.map((x) => x.name_en), season: w.tags?.season })),
+  }));
+  return (await structured(MatchExplanations, EXPLAIN_SYSTEM, explainUser({ query, candidates: slim }), "low", 3000)).items;
+}

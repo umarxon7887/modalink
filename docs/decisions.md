@@ -84,3 +84,13 @@ decision, why.
 22. **Editor UI state survives `router.refresh()`.** The editor's init effect now runs once per work;
     previously a refresh after an AI action could reset compare/tool state (found by e2e under load).
     E2e timeouts were raised (expect 30 s, test 240 s) because the machine is shared.
+23. **Percent normalisation.** `designer_score` is already in [0,1], so it is clamped rather than
+    min-max scaled across candidates; min-max would label the weakest of 12 as 55 % and the best as
+    100 % even for poor matches. Works mode uses the same mapping on per-work similarity.
+24. **Designer of the week** = most saves in the last 7 days, tie-break by total likes. View counts
+    are not tracked yet (no views table in the spec); add one later if needed.
+25. **Notifications table brought forward** from 0004 to stage 3 code (repo + `lib/notify.ts`) because
+    publishing an offer must notify matched designers; the SQL lands in 0004 with the bell UI in stage 5.
+26. **explainMatches output** is `{items: [...]}` (structured outputs need an object root); same fields
+    as the spec's array. Anonymous Katalog searches are not charged to a profile but stay IP-limited.
+    Katalog "Rang" filter not built (colour words work through the AI query instead).

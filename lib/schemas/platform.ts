@@ -100,3 +100,16 @@ export const OfferCreateInput = z.object({
   submissions_close_at: z.string().datetime({ offset: true }).optional(),
   judge_weight: z.number().min(0).max(1).optional(),
 });
+
+// ---- explainMatches (spec §5.2). Structured outputs need an object root, so the array is wrapped in {items}. ----
+export const MatchExplanation = z.object({ id: z.string(), score_adj: z.number().int(), why_uz: z.string() });
+export const MatchExplanations = z.object({ items: z.array(MatchExplanation) });
+export type MatchExplanation = z.infer<typeof MatchExplanation>;
+
+export interface ExplainCandidate {
+  id: string;
+  city: string | null;
+  open_to: string[];
+  style_summary: string | null;
+  works: { title: string; tags: import("@/lib/schemas/analyze").Tags | null; tags_uz: import("@/lib/schemas/analyze").Tags | null }[];
+}

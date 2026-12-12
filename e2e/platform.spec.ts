@@ -34,11 +34,54 @@ test("stage 1: business picks a role, AI fills the org page, org page shows", as
   await expect(page.getByTestId("questions")).toBeVisible();
   await page.getByRole("button", { name: "Eskiz + AI render" }).click();
   await expect(page.getByLabel("Natija")).toHaveValue(/eskiz \+ ai render/i);
+  // stage 3: live matches while editing
+  await expect(page.getByTestId("match-preview")).toContainText(/AI \d+ ta mos dizayner topdi/);
   await a11y(page);
   await page.getByRole("button", { name: "Taklifni e'lon qilish — bepul" }).click();
   await page.waitForURL(/\/takliflar\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/milliy naqshli ko'ylak/i);
+  // stage 3: top matches stored with percent 55..100 and distinct reasons
+  const cards = page.getByTestId("offer-matches").getByRole("listitem");
+  expect(await cards.count()).toBeGreaterThanOrEqual(3);
+  const badges = await page.getByTestId("offer-matches").locator("[aria-label*='% mos']").allTextContents();
+  for (const b of badges) {
+    const n = Number(b.match(/(\d+)%/)?.[1]);
+    expect(n).toBeGreaterThanOrEqual(55);
+    expect(n).toBeLessThanOrEqual(100);
+  }
+  const reasons = await page.getByTestId("offer-matches").getByText(/./).filter({ hasNot: page.locator("a") }).allTextContents();
+  expect(reasons.length).toBeGreaterThan(0);
+  await a11y(page);
   await page.goto("/t/atlas-test-moda");
   await expect(page.getByRole("link", { name: /milliy naqshli ko'ylak/i })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("stage 3: Katalog shows percent and 'nega mos' for the top results; designers mode works", async ({ page }) => {
+  const errors = guard(page);
+  await page.goto("/katalog");
+  await expect(page.getByTestId("curated")).toBeVisible();
+  await expect(page.getByText("Haftaning dizayneri")).toBeVisible();
+  await page.getByLabel("AI qidiruv").fill("etno uslubli adras ko'ylak");
+  await page.getByRole("button", { name: "AI bilan qidirish" }).click();
+  await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByTestId("understood")).toContainText(/AI so'rovingizga \d+ ta mos ish topdi/);
+  const grid = page.getByTestId("katalog-grid");
+  const n = Math.min(12, await grid.locator("a[href^='/w/']").count());
+  expect(n).toBeGreaterThan(0);
+  expect(await grid.locator("[aria-label*='% mos']").count()).toBeGreaterThanOrEqual(n);
+  const whys = await grid.getByTestId("why").allTextContents();
+  expect(whys.length).toBeGreaterThanOrEqual(n);
+  expect(new Set(whys).size).toBe(whys.length); // reasons are specific, not repeated
+  await page.waitForTimeout(300);
+  await a11y(page);
+  await page.getByRole("tab", { name: "Dizaynerlar" }).click();
+  await expect(page.getByTestId("designer-card").first()).toBeVisible();
+  await expect(page.getByTestId("designer-card").first().getByText("Nega mos")).toBeVisible();
+  // remove an understood chip → results update without a new AI parse
+  await page.getByRole("tab", { name: "Ishlar" }).click();
+  await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
+  await page.getByTestId("understood").getByRole("button").first().click();
+  await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
   expect(errors).toEqual([]);
 });

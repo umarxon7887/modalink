@@ -1,5 +1,6 @@
 import type { SearchFilters } from "@/lib/search";
-import type { AiJob, Offer, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { WorkSim } from "@/lib/matching";
+import type { AiJob, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -58,6 +59,21 @@ export interface Repo {
   getOffer(id: string): Promise<Offer | null>;
   updateOffer(id: string, patch: Partial<Offer>): Promise<Offer>;
   listOffers(q: { orgId?: string; status?: Offer["status"][]; type?: Offer["type"]; ids?: string[] }): Promise<Offer[]>;
+
+  // ---- matching (platform §5.1) ----
+  /** Similarity of public published designer works to a query (vector when embedding given, else lexical). */
+  workSims(args: { embedding: number[] | null; keywordsEn: string[]; filters: { garment_type?: string; city?: string }; limit: number }): Promise<WorkSim[]>;
+  replaceOfferMatches(offerId: string, rows: Omit<OfferMatch, "offer_id">[]): Promise<void>;
+  listOfferMatches(q: { offerId?: string; designerId?: string }): Promise<OfferMatch[]>;
+
+  // ---- notifications (platform §4.4) ----
+  addNotifications(rows: Omit<Notification, "id" | "created_at" | "read_at">[]): Promise<void>;
+  listNotifications(userId: string, limit?: number): Promise<Notification[]>;
+  markNotificationsRead(userId: string, ids?: string[]): Promise<void>;
+
+  /** work_id → number of saves since `sinceIso` (Haftaning dizayneri formula). */
+  saveCountsSince(sinceIso: string): Promise<Map<string, number>>;
+  listDesigners(limit?: number): Promise<Profile[]>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

@@ -2,9 +2,9 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { rankWorks } from "@/lib/search";
+import { rankWorks, scoreWork } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Offer, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -20,12 +20,14 @@ interface Db {
   org_members: OrgMember[];
   org_news: OrgNews[];
   offers: Offer[];
+  offer_matches: OfferMatch[];
+  notifications: Notification[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -234,6 +236,48 @@ export const localRepo: Repo = {
         .filter((o) => (!q.orgId || o.org_id === q.orgId) && (!q.status || q.status.includes(o.status)) && (!q.type || o.type === q.type) && (!q.ids || q.ids.includes(o.id)))
         .sort((a, b) => (b.published_at ?? b.created_at).localeCompare(a.published_at ?? a.created_at)),
     ),
+
+  workSims: ({ keywordsEn, filters, limit }) =>
+    read((db) => {
+      const prof = new Map(db.profiles.map((p) => [p.id, p]));
+      return db.works
+        .filter((w) => w.status === "published" && w.visibility === "public" && prof.get(w.owner_id)?.role !== "business")
+        .filter((w) => !filters.garment_type || (w.tags?.garment_type ?? "").toLowerCase().includes(filters.garment_type.toLowerCase()))
+        .filter((w) => !filters.city || prof.get(w.owner_id)?.city === filters.city)
+        .map((w) => ({ work_id: w.id, owner_id: w.owner_id, sim: scoreWork(w, keywordsEn) }))
+        .filter((x) => x.sim > 0)
+        .sort((a, b) => b.sim - a.sim)
+        .slice(0, limit);
+    }),
+  replaceOfferMatches: (offerId, rows) =>
+    write((db) => {
+      db.offer_matches = db.offer_matches.filter((m) => m.offer_id !== offerId).concat(rows.map((r) => ({ ...r, offer_id: offerId })));
+    }),
+  listOfferMatches: (q) =>
+    read((db) =>
+      db.offer_matches.filter((m) => (!q.offerId || m.offer_id === q.offerId) && (!q.designerId || m.designer_id === q.designerId)).sort((a, b) => b.score - a.score),
+    ),
+
+  addNotifications: (rows) =>
+    write((db) => {
+      const t = now();
+      db.notifications.push(...rows.map((r) => ({ ...r, id: randomUUID(), created_at: t, read_at: null })));
+      if (db.notifications.length > 5000) db.notifications = db.notifications.slice(-5000);
+    }),
+  listNotifications: (userId, limit = 30) => read((db) => db.notifications.filter((n) => n.user_id === userId).sort(byNewest).slice(0, limit)),
+  markNotificationsRead: (userId, ids) =>
+    write((db) => {
+      const t = now();
+      for (const n of db.notifications) if (n.user_id === userId && !n.read_at && (!ids || ids.includes(n.id))) n.read_at = t;
+    }),
+
+  saveCountsSince: (since) =>
+    read((db) => {
+      const m = new Map<string, number>();
+      for (const sv of db.saves) if (sv.created_at >= since) m.set(sv.work_id, (m.get(sv.work_id) ?? 0) + 1);
+      return m;
+    }),
+  listDesigners: (limit = 200) => read((db) => db.profiles.filter((p) => p.role !== "business").sort(byNewest).slice(0, limit)),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {

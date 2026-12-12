@@ -5,61 +5,120 @@ import { demoSearchParse } from "@/lib/ai/demo";
 import { embedText } from "@/lib/ai/embed";
 import { getRepo } from "@/lib/data";
 import { toWorkCards } from "@/lib/data/dto";
-import { getSessionUser } from "@/lib/data/session";
+import { getCurrentProfile } from "@/lib/data/session";
+import type { Profile, Work } from "@/lib/data/types";
+import { explainWorks, keywordsFromTags, matchDesigners } from "@/lib/match-service";
+import { clientIp, rateLimit, TtlCache } from "@/lib/rate-limit";
 import type { SearchParse } from "@/lib/schemas/analyze";
 import { SearchInput } from "@/lib/schemas/api";
-import { clientIp, rateLimit, TtlCache } from "@/lib/rate-limit";
+import { scoreWork } from "@/lib/search";
 
 // Same query → same parse for 10 minutes; uncached AI parses are limited to 10/min per IP (platform spec §1).
 const parseCache = new TtlCache<SearchParse>(10 * 60_000);
 
+type Filters = { garment_type?: string; style?: string; city?: string[]; season?: string; fabric?: string; grad_year?: number; ready?: boolean };
+
+/** "AI: menga mos" keywords: a designer's own styles; a business's open offers' tags (spec §4.2). */
+async function forMeKeywords(p: Profile | null): Promise<string[]> {
+  if (!p) return [];
+  const repo = getRepo();
+  if (p.role === "business") {
+    const [m] = await repo.listMemberships(p.id);
+    if (!m) return [];
+    const offers = await repo.listOffers({ orgId: m.org_id, status: ["open"] });
+    return [...new Set(offers.flatMap((o) => (o.tags ? keywordsFromTags(o.tags) : [])))];
+  }
+  const mine = await repo.listWorksByOwner(p.id, { publishedOnly: true });
+  return [...new Set(mine.flatMap((w) => (w.tags ? [...w.tags.style, w.tags.garment_type, ...w.tags.fabric] : [])))];
+}
+
 /**
- * POST /api/search — Katalog (spec §4.2): Uzbek query → Claude JSON (keywords_en + filters)
- * → gte-small embedding → match_works; falls back to tag search when embeddings are unavailable.
- * Public works only; link-only works never appear (F8).
+ * POST /api/search — Katalog (spec §4.2, §7): Uzbek query → Claude JSON → embedding → match_works;
+ * top-12 results carry a percent and a "nega mos" reason; `mode: designers` groups by designer.
  */
 export const POST = handle(async (req: Request) => {
-  const { query_uz, filters: ui } = await parseJson(req, SearchInput);
+  const input = await parseJson(req, SearchInput);
+  const { query_uz, mode, sort } = input;
   const repo = getRepo();
+  const profile = await getCurrentProfile().catch(() => null);
+
   let parsed: SearchParse = { keywords_en: [], filters: {} };
   let model = "none";
-  const started = Date.now();
   let error: string | null = null;
-  const cacheKey = query_uz.trim().toLowerCase();
-  const cached = query_uz ? parseCache.get(cacheKey) : undefined;
-  if (cached) {
-    parsed = cached;
-    model = "cache";
+  const started = Date.now();
+  if (input.parsed_override) {
+    parsed = { keywords_en: input.parsed_override.keywords_en, filters: input.parsed_override.filters };
+    model = "override";
   } else if (query_uz) {
-    if (!rateLimit(`search:${clientIp(req)}`, 10, 60_000)) throw new ApiError("limit_reached", "Juda ko'p qidiruv. Bir daqiqadan keyin urinib ko'ring.");
-    if (isDemoMode()) {
-      parsed = demoSearchParse(query_uz);
-      model = "demo";
+    const cacheKey = query_uz.trim().toLowerCase();
+    const cached = parseCache.get(cacheKey);
+    if (cached) {
+      parsed = cached;
+      model = "cache";
     } else {
-      try {
-        parsed = await parseSearchQuery(query_uz);
-        model = MODELS.claude;
-      } catch (e) {
-        // search must never break the demo: fall back to the offline parser
-        error = e instanceof Error ? e.message : String(e);
+      if (!rateLimit(`search:${clientIp(req)}`, 10, 60_000)) throw new ApiError("limit_reached", "Juda ko'p qidiruv. Bir daqiqadan keyin urinib ko'ring.");
+      if (isDemoMode()) {
         parsed = demoSearchParse(query_uz);
-        model = "fallback";
+        model = "demo";
+      } else {
+        try {
+          parsed = await parseSearchQuery(query_uz);
+          model = MODELS.claude;
+        } catch (e) {
+          error = e instanceof Error ? e.message : String(e); // search never breaks: offline parser
+          parsed = demoSearchParse(query_uz);
+          model = "fallback";
+        }
       }
+      if (!error) parseCache.set(cacheKey, parsed);
     }
-    if (!error) parseCache.set(cacheKey, parsed);
   }
-  const filters = {
-    ...parsed.filters,
-    ...Object.fromEntries(Object.entries(ui).filter(([, v]) => (Array.isArray(v) ? v.length : v))),
-  };
-  const embedding = parsed.keywords_en.length ? await embedText(parsed.keywords_en.join(", ")) : null;
-  const works = await repo.searchWorks({ embedding, keywordsEn: parsed.keywords_en, filters, limit: 48 });
-
-  const user = await getSessionUser();
-  if (query_uz && user && model !== "cache") {
+  const ui = Object.fromEntries(Object.entries(input.filters).filter(([, v]) => (Array.isArray(v) ? v.length : v !== undefined && v !== "" && v !== false))) as Filters;
+  const filters: Filters = { ...(parsed.filters as Filters), ...ui };
+  const keywords = parsed.keywords_en;
+  if (profile && query_uz && !["cache", "override"].includes(model)) {
     await repo
-      .logAiJob({ user_id: user.id, work_id: null, task: "search", model, status: error ? "error" : model === "demo" ? "demo" : "ok", latency_ms: Date.now() - started, error })
+      .logAiJob({ user_id: profile.id, work_id: null, task: "search", model, status: error ? "error" : model === "demo" ? "demo" : "ok", latency_ms: Date.now() - started, error })
       .catch(() => undefined);
   }
-  return Response.json({ works: await toWorkCards(works), parsed: { ...parsed, filters } });
+  const understood = { keywords_en: keywords, filters: parsed.filters as Filters };
+
+  if (mode === "designers") {
+    const kw = keywords.length ? keywords : await forMeKeywords(profile);
+    if (!kw.length) return Response.json({ mode, designers: [], understood });
+    const designers = await matchDesigners({
+      profile, queryText: query_uz || kw.join(", "), keywordsEn: kw,
+      filters: { garment_type: filters.garment_type, city: filters.city?.length === 1 ? filters.city[0] : undefined },
+      limit: 12,
+    });
+    const filtered = designers.filter(
+      (d) => (!filters.city?.length || filters.city.includes(d.designer.city ?? "")) && (!filters.ready || d.designer.open_to.length > 0) && (!filters.grad_year || d.designer.grad_year === filters.grad_year),
+    );
+    return Response.json({ mode, designers: filtered, understood });
+  }
+
+  const embedding = keywords.length ? await embedText(keywords.join(", ")) : null;
+  const { fabric, grad_year, ready, ...core } = filters;
+  let works: Work[] = await repo.searchWorks({ embedding, keywordsEn: keywords, filters: core, limit: 96 });
+  if (fabric) works = works.filter((w) => w.tags?.fabric.some((f) => f.toLowerCase().includes(fabric.toLowerCase())));
+  if (grad_year || ready) {
+    const owners = new Map((await repo.listProfiles([...new Set(works.map((w) => w.owner_id))])).map((p) => [p.id, p]));
+    works = works.filter((w) => {
+      const o = owners.get(w.owner_id);
+      return (!grad_year || o?.grad_year === grad_year) && (!ready || (o?.open_to.length ?? 0) > 0);
+    });
+  }
+  if (!keywords.length) {
+    if (sort === "popular") works.sort((a, b) => b.likes_count - a.likes_count);
+    else if (sort === "for_me") {
+      const kw = await forMeKeywords(profile);
+      if (kw.length) works = works.map((w) => ({ w, s: scoreWork(w, kw) })).sort((a, b) => b.s - a.s).map((x) => x.w);
+    } else works.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  } else if (sort === "popular") works.sort((a, b) => b.likes_count - a.likes_count);
+  works = works.slice(0, 48);
+  const cards = await toWorkCards(works);
+  const result = keywords.length
+    ? await explainWorks(profile, query_uz || keywords.join(", "), keywords, cards.map((c) => ({ ...c, sim: scoreWork(c, keywords) })))
+    : cards.map((c) => ({ ...c, score: null, why_uz: null }));
+  return Response.json({ mode, works: result, understood, parsed: { keywords_en: keywords, filters } });
 });

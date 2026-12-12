@@ -186,3 +186,35 @@ const SEASON_FROM_KW = [
   { en: "spring", uz: "bahor" }, { en: "summer", uz: "yoz" }, { en: "autumn", uz: "kuz" }, { en: "winter", uz: "qish" },
 ];
 const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+/**
+ * DEMO explainMatches: concrete, non-repeating reasons built from each candidate's own works
+ * (title + overlapping style/fabric/garment/season/colour terms), max 18 words.
+ */
+export async function demoExplainMatches(queryKeywordsEn: string[], candidates: import("@/lib/schemas/platform").ExplainCandidate[]): Promise<import("@/lib/schemas/platform").MatchExplanation[]> {
+  await demoDelay();
+  const q = new Set(queryKeywordsEn.flatMap((k) => k.toLowerCase().split(/\s+/)));
+  const hit = (s: string | undefined) => !!s && s.toLowerCase().split(/\s+/).some((t) => q.has(t) || q.has(t.replace(/s$/, "")));
+  const used = new Set<string>();
+  return candidates.map((c) => {
+    let best: { title: string; parts: string[] } = { title: c.works[0]?.title ?? "", parts: [] };
+    for (const w of c.works) {
+      if (!w.tags || !w.tags_uz) continue;
+      const parts: string[] = [];
+      w.tags.style.forEach((s, i) => hit(s) && w.tags_uz!.style[i] && parts.push(`${w.tags_uz!.style[i]} uslubi`));
+      w.tags.fabric.forEach((f, i) => hit(f) && w.tags_uz!.fabric[i] && parts.push(`${w.tags_uz!.fabric[i]} mato`));
+      if (hit(w.tags.garment_type)) parts.push(w.tags_uz.garment_type);
+      w.tags.season.forEach((s, i) => hit(s) && w.tags_uz!.season[i] && parts.push(`${w.tags_uz!.season[i]} mavsumi`));
+      w.tags.colors.forEach((col) => hit(col.name_en) && parts.push(`${col.name_uz} rang`));
+      if (parts.length > best.parts.length) best = { title: w.title, parts };
+    }
+    const facets = [...new Set(best.parts)].slice(0, 3);
+    let why = facets.length
+      ? `"${best.title}" ishida ${facets.join(", ")} — so'rovingizga to'g'ridan-to'g'ri mos.`
+      : `"${best.title}" ishidagi siluet va detal ishlovi so'rovingizga yaqin.`;
+    if (used.has(why)) why = why.replace("to'g'ridan-to'g'ri mos", `mos${c.city ? `, ${c.city}dan` : ""}`);
+    used.add(why);
+    const adj = facets.length >= 3 ? 3 : facets.length === 0 ? -8 : 0;
+    return { id: c.id, score_adj: adj, why_uz: why.split(" ").slice(0, 18).join(" ") };
+  });
+}

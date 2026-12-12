@@ -71,11 +71,23 @@ export const PublishInput = z.object({
   visibility: z.enum(["public", "link"]),
 });
 
+export const SearchFiltersInput = z.object({
+  garment_type: z.string().max(40).optional(),
+  style: z.string().max(40).optional(),
+  city: z.array(z.string().max(40)).max(8).optional(),
+  season: z.string().max(20).optional(),
+  fabric: z.string().max(40).optional(),
+  grad_year: z.number().int().min(1990).max(2035).optional(),
+  ready: z.boolean().optional(),
+});
+
 export const SearchInput = z.object({
   query_uz: z.string().trim().max(200).default(""),
-  filters: z
-    .object({ garment_type: z.string().optional(), style: z.string().optional(), city: z.array(z.string()).optional(), season: z.string().optional() })
-    .default({}),
+  filters: SearchFiltersInput.default({}),
+  mode: z.enum(["works", "designers"]).default("works"),
+  sort: z.enum(["new", "popular", "for_me"]).default("new"),
+  /** after the user removes an "understood" chip, the client re-sends the edited parse instead of re-asking AI */
+  parsed_override: z.object({ keywords_en: z.array(z.string().max(60)).max(30), filters: SearchFiltersInput }).optional(),
 });
 
 export const SaveInput = z.object({ work_id: uuid });

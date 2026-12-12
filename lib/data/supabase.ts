@@ -1,9 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { rankWorks } from "@/lib/search";
+import { rankWorks, scoreWork } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Offer, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -193,6 +193,64 @@ export const supabaseRepo: Repo = {
       query = query.in("id", q.ids);
     }
     return check(await query.order("created_at", { ascending: false })) as unknown as Offer[];
+  },
+
+  async workSims({ embedding, keywordsEn, filters, limit }) {
+    const f = { ...(filters.garment_type ? { garment_type: filters.garment_type } : {}), ...(filters.city ? { city: [filters.city] } : {}) };
+    if (embedding) {
+      const hits = (check(await db().rpc("match_works", { query_embedding: JSON.stringify(embedding), filters: f, match_count: limit })) as unknown) as {
+        id: string;
+        similarity: number;
+      }[];
+      if (hits.length) {
+        const rows = check(await db().from("works").select("id,owner_id").in("id", hits.map((h) => h.id))) as { id: string; owner_id: string }[];
+        const owner = new Map(rows.map((r) => [r.id, r.owner_id]));
+        return hits.filter((h) => owner.has(h.id)).map((h) => ({ work_id: h.id, owner_id: owner.get(h.id)!, sim: Math.max(0, h.similarity) }));
+      }
+    }
+    const works = await this.listPublicWorks(500);
+    const owners = await this.listProfiles([...new Set(works.map((w) => w.owner_id))]);
+    const prof = new Map(owners.map((p) => [p.id, p]));
+    return works
+      .filter((w) => prof.get(w.owner_id)?.role !== "business")
+      .filter((w) => !filters.garment_type || (w.tags?.garment_type ?? "").toLowerCase().includes(filters.garment_type.toLowerCase()))
+      .filter((w) => !filters.city || prof.get(w.owner_id)?.city === filters.city)
+      .map((w) => ({ work_id: w.id, owner_id: w.owner_id, sim: scoreWork(w, keywordsEn) }))
+      .filter((x) => x.sim > 0)
+      .sort((a, b) => b.sim - a.sim)
+      .slice(0, limit);
+  },
+  async replaceOfferMatches(offerId, rows) {
+    check(await db().from("offer_matches").delete().eq("offer_id", offerId));
+    if (rows.length) check(await db().from("offer_matches").insert(rows.map((r) => ({ ...r, offer_id: offerId }))));
+  },
+  async listOfferMatches(q) {
+    let query = db().from("offer_matches").select("*");
+    if (q.offerId) query = query.eq("offer_id", q.offerId);
+    if (q.designerId) query = query.eq("designer_id", q.designerId);
+    return check(await query.order("score", { ascending: false })) as OfferMatch[];
+  },
+
+  async addNotifications(rows) {
+    if (rows.length) check(await db().from("notifications").insert(rows));
+  },
+  async listNotifications(userId, limit = 30) {
+    return check(await db().from("notifications").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(limit)) as Notification[];
+  },
+  async markNotificationsRead(userId, ids) {
+    let q = db().from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null);
+    if (ids) q = q.in("id", ids);
+    check(await q);
+  },
+
+  async saveCountsSince(since) {
+    const rows = check(await db().from("saves").select("work_id").gte("created_at", since).limit(5000)) as { work_id: string }[];
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(r.work_id, (m.get(r.work_id) ?? 0) + 1);
+    return m;
+  },
+  async listDesigners(limit = 200) {
+    return check(await db().from("profiles").select("*").eq("role", "designer").order("created_at", { ascending: false }).limit(limit)) as Profile[];
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

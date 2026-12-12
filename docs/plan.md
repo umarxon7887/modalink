@@ -77,3 +77,10 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] structureBrief / refineBrief (Claude structured + zod; deterministic demo parser, unit-tested)
 - [x] /takliflar/yangi: type tabs, request box (image, voice where supported), brief card, clarifying-question chips, contest fields, draft / publish
 - [x] /takliflar (business list), /takliflar/[id], org page open offers, OfferCard, MatchBadge/WhyFit/AiSummaryBar
+
+## Stage 3 — Matching and "nega mos"
+- [x] lib/matching.ts (0.6/0.25/0.15 formula, 55–100 %, adj clamp, open_to ranking) + unit tests
+- [x] Repo.workSims (pgvector match_works or lexical), offer_matches, match_designers RPC (0003)
+- [x] explainMatches (Claude batch, structured; demo builds specific reasons from each designer's works), 10-min query_hash cache
+- [x] preview-matches (debounced, no save), publish → embedding + top-12 offer_matches + notifications
+- [x] Katalog: understood chips (removable), MatchBadge + hover/focus "nega mos", Ishlar/Dizaynerlar, Mato/Tajriba/ready filters, sort (Yangi/Mashhur/AI: menga mos), curated blocks

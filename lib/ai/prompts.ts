@@ -93,3 +93,10 @@ Return ONLY JSON {"brief": {...same schema as input...}}. ${UNTRUSTED_NOTE}`;
 
 export const refineUser = (p: { brief: unknown; question: string; answer: string }) =>
   `Current brief: ${JSON.stringify(p.brief)}\nQuestion: ${p.question}\n<request>${p.answer}</request>`;
+
+export const EXPLAIN_SYSTEM = `You explain to a fashion business why each designer (or work) fits their brief. Be specific: name the concrete style, fabric, garment or colour overlap seen in the designer's works. One sentence in Uzbek Latin, max 18 words, no flattery, no percentages. Never repeat the same sentence for two candidates.
+Return ONLY JSON: {"items": [{ "id": string, "score_adj": integer (-10..5), "why_uz": string }]}
+${UNTRUSTED_NOTE}`;
+
+export const explainUser = (p: { query: string; candidates: unknown }) =>
+  `<request>${p.query}</request>\n<candidates>${JSON.stringify(p.candidates)}</candidates>`;

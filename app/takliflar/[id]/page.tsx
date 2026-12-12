@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrgLogo } from "@/components/org/org-header";
+import { MatchBadge, WhyFit } from "@/components/platform/match";
+import { Avatar } from "@/components/ui/misc";
 import { Card } from "@/components/ui/misc";
 import { formatUzs } from "@/lib/brief-parse";
 import { getRepo } from "@/lib/data";
@@ -26,6 +28,8 @@ export default async function OfferPage({ params }: PageProps<"/takliflar/[id]">
   if (offer.status === "draft" && !isMember) notFound();
   const [dto] = await withOrgs([offer]);
   const b = offer.brief;
+  const matches = isMember ? await repo.listOfferMatches({ offerId: offer.id }) : [];
+  const matchProfiles = new Map((await repo.listProfiles(matches.map((m) => m.designer_id))).map((p) => [p.id, p]));
   const rows: [string, string][] = [
     ["Turi", OFFER_TYPE_UZ[offer.type]],
     ["Natija", b.deliverables_uz],
@@ -64,6 +68,31 @@ export default async function OfferPage({ params }: PageProps<"/takliflar/[id]">
         </dl>
         {offer.prize_uz && <p className="mt-4 text-subhead"><span className="font-semibold">Sovrin:</span> {offer.prize_uz}</p>}
       </Card>
+      {isMember && matches.length > 0 && (
+        <section aria-labelledby="matches-h" className="mt-8">
+          <h2 id="matches-h" className="text-title2">AI {matches.length} ta mos dizayner topdi</h2>
+          <p className="mt-1 text-subhead text-muted">Ularga bildirishnoma yuborildi.</p>
+          <ul className="mt-4 grid items-stretch gap-3 md:grid-cols-2 lg:grid-cols-3" data-testid="offer-matches">
+            {matches.map((m) => {
+              const p = matchProfiles.get(m.designer_id);
+              if (!p) return null;
+              return (
+                <li key={m.designer_id} className="flex h-full flex-col gap-3 rounded-card bg-surface p-4 shadow-card">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={p.full_name} src={p.avatar_url} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/d/${p.handle}`} className="block truncate text-headline hover:underline">{p.full_name}</Link>
+                      <p className="truncate text-footnote text-muted">{p.city}</p>
+                    </div>
+                    <MatchBadge score={m.score} />
+                  </div>
+                  {m.why_uz && <WhyFit text={m.why_uz} className="mt-auto" />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
