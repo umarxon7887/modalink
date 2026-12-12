@@ -30,3 +30,8 @@ decision, why.
    fal.ai API pages 2026-12-12 (`image_urls[]`, `prompt`, result
    `data.images[0].url`). `openai/gpt-image-2/edit` (F3 fallback) not
    verified; F3 falls back to `fal-ai/nano-banana-pro/edit` instead.
+9. **Cache Components off.** `create-next-app` (Next 16.5) enables
+   `cacheComponents` + `partialPrefetching`. Studio, editor, profile and
+   Katalog are per-user/dynamic, so the classic dynamic rendering model is
+   used for the MVP (simpler, fewer Suspense boundaries). Revisit for the
+   public `/w/[slug]` pages after the hackathon.
