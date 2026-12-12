@@ -237,3 +237,10 @@ export interface Message {
   payload: Record<string, unknown> | null;
   created_at: string;
 }
+
+export interface Follow {
+  follower_id: string;
+  target_profile_id: string | null;
+  target_org_id: string | null;
+  created_at: string;
+}

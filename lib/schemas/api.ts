@@ -91,3 +91,25 @@ export const SearchInput = z.object({
 });
 
 export const SaveInput = z.object({ work_id: uuid });
+
+export const ServiceInput = z.object({
+  title_uz: z.string().trim().min(2).max(80),
+  price_from: z.number().int().min(0).max(1_000_000_000).nullable(),
+  price_to: z.number().int().min(0).max(1_000_000_000).nullable(),
+  days: z.number().int().min(1).max(365).nullable(),
+});
+
+/** PATCH /api/profile (platform §7): services, favourite work + quote, education, open_to. */
+export const ProfilePatch = z
+  .object({
+    services: z.array(ServiceInput).max(6),
+    favorite_work_id: z.string().uuid().nullable(),
+    favorite_quote: z.string().trim().max(240).nullable(),
+    education_uz: z.string().trim().max(600).nullable(),
+    open_to: z.array(z.enum(["freelance", "internship", "fulltime", "contest"])),
+  })
+  .partial();
+
+export const FollowInput = z
+  .object({ profile_id: z.string().uuid().optional(), org_id: z.string().uuid().optional() })
+  .refine((v) => !!v.profile_id !== !!v.org_id, { message: "exactly one target" });

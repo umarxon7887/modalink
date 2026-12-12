@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks, scoreWork } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Application, Conversation, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, Follow, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -26,12 +26,13 @@ interface Db {
   conversations: Conversation[];
   conversation_members: ConversationMember[];
   messages: Message[];
+  follows: Follow[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -367,6 +368,31 @@ export const localRepo: Repo = {
       for (const m of db.messages) if (ids.includes(m.conversation_id) && (!out.get(m.conversation_id) || out.get(m.conversation_id)!.created_at < m.created_at)) out.set(m.conversation_id, m);
       return out;
     }),
+
+  follow: (f) =>
+    write((db) => {
+      const tp = f.target_profile_id ?? null;
+      const to = f.target_org_id ?? null;
+      if (db.follows.some((x) => x.follower_id === f.follower_id && x.target_profile_id === tp && x.target_org_id === to)) return;
+      db.follows.push({ follower_id: f.follower_id, target_profile_id: tp, target_org_id: to, created_at: now() });
+      if (tp) {
+        const p = db.profiles.find((x) => x.id === tp);
+        if (p) p.follower_count = (p.follower_count ?? 0) + 1;
+      }
+    }),
+  unfollow: (f) =>
+    write((db) => {
+      const before = db.follows.length;
+      db.follows = db.follows.filter((x) => !(x.follower_id === f.follower_id && x.target_profile_id === (f.target_profile_id ?? null) && x.target_org_id === (f.target_org_id ?? null)));
+      if (f.target_profile_id && db.follows.length < before) {
+        const p = db.profiles.find((x) => x.id === f.target_profile_id);
+        if (p) p.follower_count = Math.max(0, (p.follower_count ?? 0) - 1);
+      }
+    }),
+  listFollows: (q) =>
+    read((db) =>
+      db.follows.filter((f) => (!q.followerId || f.follower_id === q.followerId) && (!q.profileId || f.target_profile_id === q.profileId) && (!q.orgId || f.target_org_id === q.orgId)),
+    ),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {

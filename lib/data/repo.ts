@@ -1,6 +1,6 @@
 import type { SearchFilters } from "@/lib/search";
 import type { WorkSim } from "@/lib/matching";
-import type { AiJob, Application, Conversation, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, Follow, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -97,6 +97,11 @@ export interface Repo {
   unreadCounts(userId: string): Promise<Map<string, number>>;
   listConversations(ids: string[]): Promise<Conversation[]>;
   lastMessages(ids: string[]): Promise<Map<string, Message>>;
+
+  // ---- follows (platform §4.3) ----
+  follow(f: { follower_id: string; target_profile_id?: string | null; target_org_id?: string | null }): Promise<void>;
+  unfollow(f: { follower_id: string; target_profile_id?: string | null; target_org_id?: string | null }): Promise<void>;
+  listFollows(q: { followerId?: string; profileId?: string; orgId?: string }): Promise<Follow[]>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

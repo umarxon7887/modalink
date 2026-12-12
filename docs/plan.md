@@ -99,3 +99,8 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] ChatView / MessageBubble / WorkAttachment / ConversationList; /xabarlar, /xabarlar/[id]; polling 3 s, Supabase Realtime trigger
 - [x] NotificationBell + messages link with unread totals; "Bog'lanish" dialog with "AI bilan aniqlashtirish" brief card
 - [x] "Tanlandi" → direct chat with a system message
+
+## Stage 6 — Profile extension
+- [x] follows (repo + API, follower_count), PATCH /api/profile (services, favourite work + quote, education, open_to)
+- [x] /d/[handle]: cover, open-to badges, winner badge slot, stats, Kuzatish / Bog'lanish, personal link + PDF (print CSS), tabs, left column (AI summary, favourite work, services, education), owner editor sheet
+- [x] /{handle} personal link redirect; org page Kuzatish + Xabar yozish

@@ -72,3 +72,12 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .pressable:active:not(:disabled) { transform: none; }
 }
+
+/* PDF portfolio (spec §4.3): browser print → "Save as PDF" */
+@media print {
+  header.material, .no-print, nav[aria-label="Asosiy navigatsiya"] { display: none !important; }
+  html, body { background: var(--color-surface); }
+  .shadow-card, .shadow-pop { box-shadow: none !important; }
+  a { text-decoration: none; color: inherit; }
+  @page { margin: 14mm; }
+}

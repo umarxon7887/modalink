@@ -171,6 +171,37 @@ test("stage 5: business contacts a designer with an AI brief; messages arrive wi
   expect(dErrors).toEqual([]);
 });
 
+test("stage 6: profile owner adds a service, favourite work and education; others follow; personal link", async ({ page }) => {
+  const errors = guard(page);
+  await signIn(page, "sevara-m@seed.modalink.local", "designer", "/studio");
+  await page.goto("/d/sevara-m");
+  await page.getByRole("button", { name: "Profilni tahrirlash" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByRole("button", { name: "Xizmat qo'shish" }).click();
+  await dlg.getByLabel("Nomi").fill("Eskizdan tech packgacha");
+  await dlg.getByLabel("Narx dan").fill("1500000");
+  await dlg.getByLabel("Kun").fill("5");
+  await dlg.getByRole("button", { name: /yozgi ko'ylak/i }).first().click();
+  await dlg.getByLabel("Iqtibos").fill("Yalpiz rangni yozgi zig'irda sinab ko'rdim.");
+  await dlg.getByLabel("Ta'lim va tajriba").fill("Namangan muhandislik-texnologiya instituti, 2026.");
+  await dlg.getByRole("button", { name: "Saqlash" }).click();
+  await expect(page.getByTestId("services")).toContainText("Eskizdan tech packgacha");
+  await expect(page.getByTestId("services")).toContainText("1,5 mln so'm · 5 kun");
+  await expect(page.getByTestId("favorite-work")).toContainText("Yalpiz rangni yozgi zig'irda");
+  await a11y(page);
+
+  await signIn(page, "atlas-vakil@e2e.test", "business", "/takliflar");
+  await page.goto("/sevara-m");
+  await page.waitForURL(/\/d\/sevara-m$/);
+  await page.getByRole("button", { name: "Kuzatish" }).click();
+  await expect(page.getByRole("button", { name: "Kuzatilmoqda" })).toBeVisible();
+  await expect(page.getByText("Kuzatuvchilar").locator("..")).toContainText("1");
+  await expect(page.getByRole("button", { name: "PDF portfolio" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bog'lanish" })).toBeVisible();
+  await a11y(page);
+  expect(errors).toEqual([]);
+});
+
 test("stage 3: Katalog shows percent and 'nega mos' for the top results; designers mode works", async ({ page }) => {
   const errors = guard(page);
   await page.goto("/katalog");

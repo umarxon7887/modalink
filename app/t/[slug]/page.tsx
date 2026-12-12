@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OfferCard } from "@/components/offers/offer-card";
 import { NewsForm } from "@/components/org/news-form";
+import { FollowButton } from "@/components/profile/profile-actions";
+import { ContactDialog } from "@/components/chat/contact-dialog";
 import { OrgHeader } from "@/components/org/org-header";
 import { Card } from "@/components/ui/misc";
 import { getRepo } from "@/lib/data";
-import { getSessionUser } from "@/lib/data/session";
+import { getCurrentProfile, getSessionUser } from "@/lib/data/session";
 import { withOrgs } from "@/lib/offers";
 
 export async function generateMetadata({ params }: PageProps<"/t/[slug]">): Promise<Metadata> {
@@ -21,17 +23,29 @@ export default async function OrgPage({ params }: PageProps<"/t/[slug]">) {
   if (!org) notFound();
   const [members, news, user] = await Promise.all([repo.listOrgMembers(org.id), repo.listOrgNews(org.id), getSessionUser()]);
   const isMember = !!user && members.some((m) => m.user_id === user.id);
+  const viewer = user ? await getCurrentProfile() : null;
+  const owner = members.find((m) => m.role === "owner");
+  const followed = viewer ? (await repo.listFollows({ followerId: viewer.id, orgId: org.id })).length > 0 : false;
+  const followers = (await repo.listFollows({ orgId: org.id })).length;
   const offers = await withOrgs(await repo.listOffers({ orgId: org.id, status: ["open", "in_progress"] }));
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-6 md:py-12">
       <OrgHeader
         org={org}
+        actions={
+          !isMember ? (
+            <>
+              <FollowButton orgId={org.id} initial={followed} signedIn={!!viewer} />
+              {owner && <ContactDialog toProfileId={owner.user_id} toName={org.name} viewerRole={viewer?.role ?? null} label="Xabar yozish" />}
+            </>
+          ) : undefined
+        }
         stats={[
           { value: offers.filter((o) => o.status === "open").length, label: "Ochiq takliflar" },
           { value: 0, label: "Ishlagan dizaynerlar" },
           { value: "—", label: "Dizaynerlar bahosi" },
-          { value: "—", label: "O'rtacha javob vaqti" },
+          { value: followers, label: "Kuzatuvchilar" },
         ]}
       />
       {org.looking_for_uz && (

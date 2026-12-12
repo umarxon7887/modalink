@@ -106,3 +106,6 @@ decision, why.
     criterion in both modes; in Supabase mode a `postgres_changes` subscription on `messages`
     triggers an immediate fetch. Realtime subscriptions use the anon key + user session, so RLS
     (`messages_read` = members only) still applies. The bell polls every 15 s.
+30. **PDF portfolio** uses the print stylesheet + `window.print()` (spec's stated fallback), not
+    `@react-pdf/renderer` — it is next in the cut order and the browser's "Save as PDF" is reliable
+    offline. "Biznes bahosi" shows "—" and "Kolleksiyalar"/"Biznes sharhlari" are empty states (spec allows).

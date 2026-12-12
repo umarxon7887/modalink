@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks, scoreWork } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Application, Conversation, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Application, Conversation, Follow, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -345,6 +345,32 @@ export const supabaseRepo: Repo = {
       }),
     );
     return out;
+  },
+
+  async follow(f) {
+    const row = { follower_id: f.follower_id, target_profile_id: f.target_profile_id ?? null, target_org_id: f.target_org_id ?? null };
+    const { error } = await db().from("follows").insert(row);
+    if (error && error.code !== "23505") throw new Error(error.message);
+    if (!error && row.target_profile_id) {
+      const { count } = await db().from("follows").select("follower_id", { count: "exact", head: true }).eq("target_profile_id", row.target_profile_id);
+      await db().from("profiles").update({ follower_count: count ?? 0 }).eq("id", row.target_profile_id);
+    }
+  },
+  async unfollow(f) {
+    let q = db().from("follows").delete().eq("follower_id", f.follower_id);
+    q = f.target_profile_id ? q.eq("target_profile_id", f.target_profile_id) : q.eq("target_org_id", f.target_org_id!);
+    check(await q);
+    if (f.target_profile_id) {
+      const { count } = await db().from("follows").select("follower_id", { count: "exact", head: true }).eq("target_profile_id", f.target_profile_id);
+      await db().from("profiles").update({ follower_count: count ?? 0 }).eq("id", f.target_profile_id);
+    }
+  },
+  async listFollows(q) {
+    let query = db().from("follows").select("*");
+    if (q.followerId) query = query.eq("follower_id", q.followerId);
+    if (q.profileId) query = query.eq("target_profile_id", q.profileId);
+    if (q.orgId) query = query.eq("target_org_id", q.orgId);
+    return check(await query) as Follow[];
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {
