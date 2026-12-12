@@ -29,14 +29,14 @@ export function keywordsFromTags(t: Pick<OfferTags, "keywords" | "style" | "garm
 const styleLine = (p: Profile) => (p.style_summary?.styles.length ? p.style_summary.styles.map((s) => `${s.name} ${s.share}%`).join(", ") : null);
 
 /** Explanations for up to 12 candidates; cached by query_hash for 10 minutes. Never throws: no reason → null. */
-export async function explain(profile: Profile | null, queryText: string, keywordsEn: string[], cands: ExplainCandidate[]): Promise<Map<string, MatchExplanation>> {
+export async function explain(profile: Profile | null, queryText: string, keywordsEn: string[], cands: ExplainCandidate[], audience: "business" | "designer" = "business"): Promise<Map<string, MatchExplanation>> {
   if (!cands.length) return new Map();
-  const key = queryHash(`${queryText}|${keywordsEn.join(",")}|${cands.map((c) => c.id).join(",")}`);
+  const key = queryHash(`${audience}|${queryText}|${keywordsEn.join(",")}|${cands.map((c) => c.id).join(",")}`);
   let items = explainCache.get(key);
   if (!items) {
     try {
       const run = async (demo: boolean) =>
-        demo ? { value: await demoExplainMatches(keywordsEn, cands), model: "demo" } : { value: await explainMatches(queryText, cands), model: MODELS.claude };
+        demo ? { value: await demoExplainMatches(keywordsEn, cands, audience), model: "demo" } : { value: await explainMatches(queryText, cands, audience), model: MODELS.claude };
       items = profile ? (await runAiJob({ profile, work: null, task: "match", cost: 1 }, run)).value : (await run(isDemoMode())).value;
       explainCache.set(key, items);
     } catch (e) {

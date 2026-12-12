@@ -1,6 +1,6 @@
 import type { SearchFilters } from "@/lib/search";
 import type { WorkSim } from "@/lib/matching";
-import type { AiJob, Application, Conversation, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, EventParticipant, EventSlot, FairEvent, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -122,6 +122,19 @@ export interface Repo {
   listVotes(q: { offerId?: string; voterId?: string }): Promise<Vote[]>;
   setJudgeScore(s: JudgeScore): Promise<void>;
   listJudgeScores(applicationIds: string[]): Promise<JudgeScore[]>;
+
+  // ---- fair (platform §4.9) ----
+  createEvent(e: Omit<FairEvent, "id">): Promise<FairEvent>;
+  getEventBySlug(slug: string): Promise<FairEvent | null>;
+  listEvents(): Promise<FairEvent[]>;
+  addParticipant(p: EventParticipant): Promise<void>;
+  listParticipants(eventId: string): Promise<EventParticipant[]>;
+  createSlots(eventId: string, orgId: string, startsAt: string[]): Promise<void>;
+  listSlots(eventId: string): Promise<EventSlot[]>;
+  getSlot(id: string): Promise<EventSlot | null>;
+  /** atomic: books only if still free (returns null when someone else took it) */
+  bookSlot(id: string, userId: string): Promise<EventSlot | null>;
+  unbookSlot(id: string, userId: string): Promise<void>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

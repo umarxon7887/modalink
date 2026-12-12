@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks, scoreWork } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Application, Conversation, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Application, Conversation, EventParticipant, EventSlot, FairEvent, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -448,6 +448,40 @@ export const supabaseRepo: Repo = {
   async listJudgeScores(ids) {
     if (!ids.length) return [];
     return check(await db().from("judge_scores").select("*").in("application_id", ids)) as JudgeScore[];
+  },
+
+  async createEvent(e) {
+    return check(await db().from("events").insert(e).select("*").single()) as FairEvent;
+  },
+  async getEventBySlug(slug) {
+    return check(await db().from("events").select("*").eq("slug", slug).maybeSingle()) as FairEvent | null;
+  },
+  async listEvents() {
+    return check(await db().from("events").select("*").order("starts_at")) as FairEvent[];
+  },
+  async addParticipant(p) {
+    check(await db().from("event_participants").upsert(p));
+  },
+  async listParticipants(id) {
+    return check(await db().from("event_participants").select("*").eq("event_id", id)) as EventParticipant[];
+  },
+  async createSlots(eventId, orgId, times) {
+    check(await db().from("event_slots").upsert(times.map((t) => ({ event_id: eventId, org_id: orgId, starts_at: t })), { onConflict: "event_id,org_id,starts_at", ignoreDuplicates: true }));
+  },
+  async listSlots(id) {
+    return check(await db().from("event_slots").select("*").eq("event_id", id).order("starts_at")) as EventSlot[];
+  },
+  async getSlot(id) {
+    return check(await db().from("event_slots").select("*").eq("id", id).maybeSingle()) as EventSlot | null;
+  },
+  async bookSlot(id, userId) {
+    // conditional update = atomic "book if free"
+    const { data, error } = await db().from("event_slots").update({ booked_by: userId }).eq("id", id).is("booked_by", null).select("*").maybeSingle();
+    if (error) return null;
+    return (data as EventSlot | null) ?? null;
+  },
+  async unbookSlot(id, userId) {
+    check(await db().from("event_slots").update({ booked_by: null }).eq("id", id).eq("booked_by", userId));
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

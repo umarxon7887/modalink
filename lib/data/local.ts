@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks, scoreWork } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Application, Conversation, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, EventParticipant, EventSlot, FairEvent, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -33,12 +33,15 @@ interface Db {
   poll_votes: { post_id: string; user_id: string; option_idx: number }[];
   votes: Vote[];
   judge_scores: JudgeScore[];
+  events: FairEvent[];
+  event_participants: EventParticipant[];
+  event_slots: EventSlot[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [], posts: [], post_likes: [], post_comments: [], poll_votes: [], votes: [], judge_scores: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [], posts: [], post_likes: [], post_comments: [], poll_votes: [], votes: [], judge_scores: [], events: [], event_participants: [], event_slots: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -464,6 +467,38 @@ export const localRepo: Repo = {
       if (app) app.judge_score = all.reduce((n, x) => n + x.score, 0) / all.length;
     }),
   listJudgeScores: (ids) => read((db) => db.judge_scores.filter((x) => ids.includes(x.application_id))),
+
+  createEvent: (e) =>
+    write((db) => {
+      const row: FairEvent = { ...e, id: randomUUID() };
+      db.events.push(row);
+      return row;
+    }),
+  getEventBySlug: (slug) => read((db) => db.events.find((e) => e.slug === slug) ?? null),
+  listEvents: () => read((db) => [...db.events].sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""))),
+  addParticipant: (p) =>
+    write((db) => {
+      db.event_participants = db.event_participants.filter((x) => !(x.event_id === p.event_id && x.profile_id === p.profile_id)).concat(p);
+    }),
+  listParticipants: (id) => read((db) => db.event_participants.filter((p) => p.event_id === id)),
+  createSlots: (eventId, orgId, times) =>
+    write((db) => {
+      for (const t of times) if (!db.event_slots.some((s) => s.event_id === eventId && s.org_id === orgId && s.starts_at === t)) db.event_slots.push({ id: randomUUID(), event_id: eventId, org_id: orgId, starts_at: t, booked_by: null });
+    }),
+  listSlots: (id) => read((db) => db.event_slots.filter((s) => s.event_id === id).sort((a, b) => a.starts_at.localeCompare(b.starts_at))),
+  getSlot: (id) => read((db) => db.event_slots.find((s) => s.id === id) ?? null),
+  bookSlot: (id, userId) =>
+    write((db) => {
+      const s = db.event_slots.find((x) => x.id === id);
+      if (!s || (s.booked_by && s.booked_by !== userId)) return null;
+      s.booked_by = userId;
+      return { ...s };
+    }),
+  unbookSlot: (id, userId) =>
+    write((db) => {
+      const s = db.event_slots.find((x) => x.id === id);
+      if (s && s.booked_by === userId) s.booked_by = null;
+    }),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {

@@ -187,3 +187,37 @@ async function main() {
 }
 
 await main();
+
+/** Fair (spec §6): "Yosh dizaynerlar yarmarkasi 2027", all 5 businesses, 12 slots each, some designers. */
+async function seedFair() {
+  const { makeSlots } = await import("../lib/fair.ts");
+  if (await repo.getEventBySlug("yosh-dizaynerlar-2027")) return console.log("fair seed: skip (exists)");
+  const startsAt = "2027-03-20T05:00:00.000Z"; // 10:00 Tashkent
+  const event = await repo.createEvent({
+    slug: "yosh-dizaynerlar-2027",
+    title_uz: "Yosh dizaynerlar yarmarkasi 2027",
+    description_uz: "Bir kunda o'nlab brend, atelye va fabrika bilan yuzma-yuz tanishing. Har bir suhbat 10 daqiqa — portfoliongizni ko'rsating.",
+    cover_path: null,
+    starts_at: startsAt,
+    ends_at: "2027-03-20T13:00:00.000Z",
+    venue_uz: "Toshkent, Moda markazi",
+    registration_open: true,
+    program: [
+      { time: "10:00", title_uz: "Ochilish va bizneslar taqdimoti" },
+      { time: "10:30", title_uz: "1:1 uchrashuvlar (10 daqiqalik)" },
+      { time: "13:00", title_uz: "Panel: milliy naqsh zamonaviy brendda" },
+      { time: "15:00", title_uz: "Tanlov g'oliblarini taqdirlash" },
+    ],
+  });
+  for (const slug of ["atlas-moda", "nur-textile", "urban-bukhara", "silk-kokand", "ekomoda"]) {
+    const org = await repo.getOrgBySlug(slug);
+    if (!org) continue;
+    const [owner] = await repo.listOrgMembers(org.id);
+    await repo.addParticipant({ event_id: event.id, profile_id: owner.user_id, org_id: org.id, role: "business" });
+    await repo.createSlots(event.id, org.id, makeSlots(startsAt, 12));
+  }
+  for (const d of (await repo.listDesigners(500)).slice(0, 5)) await repo.addParticipant({ event_id: event.id, profile_id: d.id, org_id: null, role: "designer" });
+  console.log("fair seed: 1 event, 5 businesses × 12 slots");
+}
+
+await seedFair();

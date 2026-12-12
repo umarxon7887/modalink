@@ -286,3 +286,31 @@ export interface JudgeScore {
   judge_id: string;
   score: number;
 }
+
+export interface FairEvent {
+  id: string;
+  slug: string;
+  title_uz: string | null;
+  description_uz: string | null;
+  cover_path: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  venue_uz: string | null;
+  registration_open: boolean;
+  program: { time: string; title_uz: string }[] | null;
+}
+
+export interface EventParticipant {
+  event_id: string;
+  profile_id: string;
+  org_id: string | null;
+  role: "designer" | "business";
+}
+
+export interface EventSlot {
+  id: string;
+  event_id: string;
+  org_id: string;
+  starts_at: string;
+  booked_by: string | null;
+}

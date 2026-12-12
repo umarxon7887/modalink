@@ -112,3 +112,9 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] Idea rooms: list, room = ChatView + join, pinned moodboard + palette, shared Studio project (collaborators), rules
 - [x] Contests: list + page (hero, InfoPills, task, 60/40 bars, judges, tabs, VoteButton ≤3/not own, judge 1–10, finalize → final_score, winner badge, notifications); /studio?for_offer → publish auto-submits
 - [x] Platform seed: 5 orgs, 6 offers + 9 responses, contest with 8 entries/votes, 4 rooms, 10 posts; 9th seed designer
+
+## Stage 8 — Fair
+- [x] 0005_events.sql (events, participants, 10-minute slots; partial unique index one-slot-per-business)
+- [x] lib/fair.ts rules + backtracking planner (tests); events repo with atomic "book if free"
+- [x] /yarmarka, /yarmarka/[slug]: hero + InfoPills, register as designer / business stand (12 slots), stats, businesses grid, AI "shu 3 biznes" with reasons and SlotPicker, "Uchrashuvlarni band qilish", my meetings, program
+- [x] Booking notifications to designer and business; seed event with 5 businesses × 12 slots

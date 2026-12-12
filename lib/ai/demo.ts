@@ -191,7 +191,7 @@ const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
  * DEMO explainMatches: concrete, non-repeating reasons built from each candidate's own works
  * (title + overlapping style/fabric/garment/season/colour terms), max 18 words.
  */
-export async function demoExplainMatches(queryKeywordsEn: string[], candidates: import("@/lib/schemas/platform").ExplainCandidate[]): Promise<import("@/lib/schemas/platform").MatchExplanation[]> {
+export async function demoExplainMatches(queryKeywordsEn: string[], candidates: import("@/lib/schemas/platform").ExplainCandidate[], audience: "business" | "designer" = "business"): Promise<import("@/lib/schemas/platform").MatchExplanation[]> {
   await demoDelay();
   const q = new Set(queryKeywordsEn.flatMap((k) => k.toLowerCase().split(/\s+/)));
   const hit = (s: string | undefined) => !!s && s.toLowerCase().split(/\s+/).some((t) => q.has(t) || q.has(t.replace(/s$/, "")));
@@ -210,8 +210,12 @@ export async function demoExplainMatches(queryKeywordsEn: string[], candidates: 
     }
     const facets = [...new Set(best.parts)].slice(0, 3);
     let why = facets.length
-      ? `"${best.title}" ishida ${facets.join(", ")} — so'rovingizga to'g'ridan-to'g'ri mos.`
-      : `"${best.title}" ishidagi siluet va detal ishlovi so'rovingizga yaqin.`;
+      ? audience === "designer"
+        ? `"${best.title}" taklifida ${facets.join(", ")} — portfoliongizga to'g'ridan-to'g'ri mos.`
+        : `"${best.title}" ishida ${facets.join(", ")} — so'rovingizga to'g'ridan-to'g'ri mos.`
+      : audience === "designer"
+        ? `"${best.title}" taklifi sizning siluet va detal ishlovingizga yaqin.`
+        : `"${best.title}" ishidagi siluet va detal ishlovi so'rovingizga yaqin.`;
     if (used.has(why)) why = why.replace("to'g'ridan-to'g'ri mos", `mos${c.city ? `, ${c.city}dan` : ""}`);
     used.add(why);
     const adj = facets.length >= 3 ? 3 : facets.length === 0 ? -8 : 0;
