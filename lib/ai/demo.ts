@@ -243,3 +243,25 @@ export async function demoSummarizeResponses(r: ResponseFacts[]): Promise<import
   const best = [fit, ethno, cheapFast].filter((x): x is ResponseFacts => !!x);
   return { summary_uz: `${best.length} ta javob briefga eng mos. ${parts.join(", ")}.`, best_ids: best.map((x) => x.id) };
 }
+
+const STYLE_STRENGTH_UZ: Record<string, string> = {
+  etno: "Milliy naqsh", minimalizm: "minimal siluet", klassik: "klassik bichim", streetwear: "ko'cha uslubi", avangard: "avangard shakl",
+};
+const COMBO_UZ: Record<string, string> = {
+  "etno|minimalizm": "yangi kapsula", "minimalizm|etno": "yangi kapsula", "streetwear|etno": "zamonaviy milliy streetwear", "etno|streetwear": "zamonaviy milliy streetwear",
+};
+
+/** DEMO suggestCollaborators: complementary top styles, "X + sizning Y = Z" (spec §4.5a example). */
+export async function demoSuggestCollaborators(
+  me: { top: string | null },
+  candidates: { id: string; top: string | null }[],
+): Promise<{ id: string; why_uz: string }[]> {
+  const mine = me.top ?? "minimalizm";
+  const picks = candidates.filter((c) => c.top && c.top !== mine).slice(0, 2);
+  return picks.map((c) => {
+    const theirs = STYLE_STRENGTH_UZ[c.top!] ?? c.top!;
+    const yours = (STYLE_STRENGTH_UZ[mine] ?? mine).toLowerCase();
+    const result = COMBO_UZ[`${c.top}|${mine}`] ?? "qiziq hamkorlik kolleksiyasi";
+    return { id: c.id, why_uz: `${theirs[0].toUpperCase()}${theirs.slice(1)} + sizning ${yours}ingiz = ${result}` };
+  });
+}

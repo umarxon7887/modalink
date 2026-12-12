@@ -71,3 +71,4 @@ for (const [di, d] of SEED_DESIGNERS.entries()) {
   console.log(`+ ${d.handle} (${mine.length} works)`);
 }
 console.log(`done: ${created} works created`);
+await import("./seed-platform.mts");

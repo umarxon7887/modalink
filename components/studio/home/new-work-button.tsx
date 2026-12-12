@@ -9,14 +9,15 @@ export type ToolKey = "render" | "variants" | "brush" | "fabric" | "advisor";
 export function useCreateWork() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  async function create(tool?: ToolKey) {
+  async function create(tool?: ToolKey, forOffer?: string | null) {
     if (busy) return;
     setBusy(true);
     try {
       const res = await fetch("/api/works", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message_uz);
-      router.push(`/studio/${data.work.id}${tool ? `?tool=${tool}` : ""}`);
+      const q = new URLSearchParams({ ...(tool ? { tool } : {}), ...(forOffer ? { for_offer: forOffer } : {}) }).toString();
+      router.push(`/studio/${data.work.id}${q ? `?${q}` : ""}`);
     } catch (e) {
       toast.error(e instanceof Error && e.message ? e.message : "Ish yaratib bo'lmadi.");
       setBusy(false);

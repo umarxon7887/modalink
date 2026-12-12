@@ -104,3 +104,11 @@ Legend: AC = §10 functional criterion, QC = quality criterion.
 - [x] follows (repo + API, follower_count), PATCH /api/profile (services, favourite work + quote, education, open_to)
 - [x] /d/[handle]: cover, open-to badges, winner badge slot, stats, Kuzatish / Bog'lanish, personal link + PDF (print CSS), tabs, left column (AI summary, favourite work, services, education), owner editor sheet
 - [x] /{handle} personal link redirect; org page Kuzatish + Xabar yozish
+
+## Stage 7 — Community
+- [x] lib/contest.ts (60/40 formula, vote rules) + tests; posts/likes/comments/polls/votes/judge repo
+- [x] Feed (/hamjamiyat): filters, composer (works, "Hamkor izlayapman"), PostCard/PollPost, likes, one-level comments, share, "Yozish"; right column AI collaborator suggestions, rooms, contest banner; Moda yangiliklari
+- [x] Studio Variants "Hamjamiyatdan so'rash" → poll post (images copied to a public path)
+- [x] Idea rooms: list, room = ChatView + join, pinned moodboard + palette, shared Studio project (collaborators), rules
+- [x] Contests: list + page (hero, InfoPills, task, 60/40 bars, judges, tabs, VoteButton ≤3/not own, judge 1–10, finalize → final_score, winner badge, notifications); /studio?for_offer → publish auto-submits
+- [x] Platform seed: 5 orgs, 6 offers + 9 responses, contest with 8 entries/votes, 4 rooms, 10 posts; 9th seed designer

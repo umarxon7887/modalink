@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rankWorks, scoreWork } from "@/lib/search";
 import { adminClient } from "@/lib/supabase/server";
 import type { NewVersion, Repo } from "./repo";
-import type { Application, Conversation, Follow, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { Application, Conversation, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Supabase implementation. Uses the service role on the server; every route handler checks ownership
@@ -371,6 +371,83 @@ export const supabaseRepo: Repo = {
     if (q.profileId) query = query.eq("target_profile_id", q.profileId);
     if (q.orgId) query = query.eq("target_org_id", q.orgId);
     return check(await query) as Follow[];
+  },
+
+  async createPost(p) {
+    return check(await db().from("posts").insert(p).select("*").single()) as Post;
+  },
+  async getPost(id) {
+    return check(await db().from("posts").select("*").eq("id", id).maybeSingle()) as Post | null;
+  },
+  async listPosts(q) {
+    let query = db().from("posts").select("*");
+    if (q.kinds) query = query.in("kind", q.kinds);
+    if (q.authorIds) {
+      if (!q.authorIds.length) return [];
+      query = query.in("author_id", q.authorIds);
+    }
+    return check(await query.order("created_at", { ascending: false }).limit(q.limit ?? 50)) as Post[];
+  },
+  async toggleLike(postId, userId) {
+    const { data } = await db().from("post_likes").select("post_id").eq("post_id", postId).eq("user_id", userId).maybeSingle();
+    if (data) check(await db().from("post_likes").delete().eq("post_id", postId).eq("user_id", userId));
+    else check(await db().from("post_likes").insert({ post_id: postId, user_id: userId }));
+    const { count } = await db().from("post_likes").select("post_id", { count: "exact", head: true }).eq("post_id", postId);
+    await db().from("posts").update({ like_count: count ?? 0 }).eq("id", postId);
+    return { liked: !data, count: count ?? 0 };
+  },
+  async likedPostIds(userId, ids) {
+    if (!ids.length) return new Set();
+    const rows = check(await db().from("post_likes").select("post_id").eq("user_id", userId).in("post_id", ids)) as { post_id: string }[];
+    return new Set(rows.map((r) => r.post_id));
+  },
+  async addComment(c) {
+    const row = check(await db().from("post_comments").insert(c).select("*").single()) as PostComment;
+    const { count } = await db().from("post_comments").select("id", { count: "exact", head: true }).eq("post_id", c.post_id);
+    await db().from("posts").update({ comment_count: count ?? 0 }).eq("id", c.post_id);
+    return row;
+  },
+  async listComments(postId) {
+    return check(await db().from("post_comments").select("*").eq("post_id", postId).order("created_at")) as PostComment[];
+  },
+  async votePoll(postId, userId, idx) {
+    check(await db().from("poll_votes").upsert({ post_id: postId, user_id: userId, option_idx: idx }));
+    const rows = check(await db().from("poll_votes").select("option_idx").eq("post_id", postId)) as { option_idx: number }[];
+    const votes: Record<string, number> = {};
+    for (const r of rows) votes[r.option_idx] = (votes[r.option_idx] ?? 0) + 1;
+    const post = (await this.getPost(postId))!;
+    return check(await db().from("posts").update({ poll: { options: post.poll?.options ?? [], votes } }).eq("id", postId).select("*").single()) as Post;
+  },
+  async myPollVotes(userId, ids) {
+    if (!ids.length) return new Map();
+    const rows = check(await db().from("poll_votes").select("post_id,option_idx").eq("user_id", userId).in("post_id", ids)) as { post_id: string; option_idx: number }[];
+    return new Map(rows.map((r) => [r.post_id, r.option_idx]));
+  },
+  async addVote(v) {
+    const { error } = await db().from("votes").insert(v);
+    if (error && error.code !== "23505") throw new Error(error.message);
+    const { count } = await db().from("votes").select("voter_id", { count: "exact", head: true }).eq("application_id", v.application_id);
+    await db().from("applications").update({ vote_count: count ?? 0 }).eq("id", v.application_id);
+  },
+  async removeVote(applicationId, voterId) {
+    check(await db().from("votes").delete().eq("application_id", applicationId).eq("voter_id", voterId));
+    const { count } = await db().from("votes").select("voter_id", { count: "exact", head: true }).eq("application_id", applicationId);
+    await db().from("applications").update({ vote_count: count ?? 0 }).eq("id", applicationId);
+  },
+  async listVotes(q) {
+    let query = db().from("votes").select("*");
+    if (q.offerId) query = query.eq("offer_id", q.offerId);
+    if (q.voterId) query = query.eq("voter_id", q.voterId);
+    return check(await query) as Vote[];
+  },
+  async setJudgeScore(sc) {
+    check(await db().from("judge_scores").upsert(sc));
+    const rows = check(await db().from("judge_scores").select("score").eq("application_id", sc.application_id)) as { score: number }[];
+    await db().from("applications").update({ judge_score: rows.reduce((n, r) => n + r.score, 0) / rows.length }).eq("id", sc.application_id);
+  },
+  async listJudgeScores(ids) {
+    if (!ids.length) return [];
+    return check(await db().from("judge_scores").select("*").in("application_id", ids)) as JudgeScore[];
   },
 
   async searchWorks({ embedding, keywordsEn, filters, limit }) {

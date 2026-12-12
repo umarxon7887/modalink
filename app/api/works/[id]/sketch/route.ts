@@ -11,7 +11,7 @@ import { normaliseUpload } from "@/lib/images";
  */
 export const POST = handle(async (req: Request, ctx: RouteContext<"/api/works/[id]/sketch">) => {
   const { id } = await ctx.params;
-  const { profile, work } = await requireOwnedWork(id);
+  const { work } = await requireOwnedWork(id);
   const form = await req.formData().catch(() => {
     throw new ApiError("validation", "Rasm fayli topilmadi.");
   });
@@ -32,7 +32,7 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/works/[i
   }
 
   const vid = randomUUID();
-  const path = `${profile.id}/${work.id}/${vid}.png`;
+  const path = `${work.owner_id}/${work.id}/${vid}.png`;
   await repo.putFile(path, png, "image/png");
   const version = await repo.createVersion({ id: vid, work_id: work.id, parent_id: null, kind: "sketch", image_path: path, prompt_uz: null, prompt_en: null, params: null, model: null });
   if (!work.cover_version_id) await repo.updateWork(work.id, { cover_version_id: vid });

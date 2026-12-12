@@ -19,6 +19,7 @@ export async function a11y(page: Page) {
 
 /** Role card → email → profile form (spec §4.1). Designers land on `next` (default /studio). */
 export async function signUp(page: Page, name: string, handle: string, role: "designer" | "business" = "designer", start = "/studio") {
+  await page.context().clearCookies();
   await page.goto(start);
   await expect(page).toHaveURL(/\/kirish/);
   await page.getByRole("link", { name: role === "designer" ? /Men dizaynerman/ : /Men biznesman/ }).click();

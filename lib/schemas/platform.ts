@@ -133,3 +133,7 @@ export const STAGE_UZ: Record<(typeof STAGES)[number], string> = {
   selected: "Tanlandi",
   rejected: "Rad etildi",
 };
+
+// ---- community AI (spec §5) ----
+export const CollaboratorSuggestions = z.object({ items: z.array(z.object({ id: z.string(), why_uz: z.string() })) });
+export type CollaboratorSuggestion = z.infer<typeof CollaboratorSuggestions>["items"][number];

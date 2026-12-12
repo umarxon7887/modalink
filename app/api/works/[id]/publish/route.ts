@@ -15,7 +15,7 @@ export const maxDuration = 120;
  */
 export const POST = handle(async (req: Request, ctx: RouteContext<"/api/works/[id]/publish">) => {
   const { id } = await ctx.params;
-  let { profile, work } = await requireOwnedWork(id);
+  let { profile, work } = await requireOwnedWork(id, { ownerOnly: true });
   const input = await parseJson(req, PublishInput);
   const repo = getRepo();
 

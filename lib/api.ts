@@ -4,20 +4,14 @@ import { getRepo } from "@/lib/data";
 import { getSessionUser, type SessionUser } from "@/lib/data/session";
 import type { Organization, Profile, Work } from "@/lib/data/types";
 
-export type ErrorCode =
-  | "unauthorized" | "validation" | "ai_timeout" | "ai_failed" | "limit_reached" | "not_found" | "forbidden" | "conflict"
-  | "forbidden_role" | "already_exists" | "closed" | "vote_limit";
+export { ApiError, type ErrorCode } from "./api-error";
+import { ApiError, type ErrorCode } from "./api-error";
 
 const STATUS: Record<ErrorCode, number> = {
   unauthorized: 401, validation: 400, ai_timeout: 504, ai_failed: 502, limit_reached: 429, not_found: 404, forbidden: 403, conflict: 409,
   forbidden_role: 403, already_exists: 409, closed: 409, vote_limit: 429,
 };
 
-export class ApiError extends Error {
-  constructor(public code: ErrorCode, public message_uz: string) {
-    super(message_uz);
-  }
-}
 
 /** Spec §7 error format: {error:{code, message_uz}} */
 export function errorResponse(code: ErrorCode, message_uz: string) {
@@ -57,11 +51,13 @@ export async function requireProfile(): Promise<Profile> {
   return p;
 }
 
-export async function requireOwnedWork(workId: string): Promise<{ profile: Profile; work: Work }> {
+export async function requireOwnedWork(workId: string, opts: { ownerOnly?: boolean } = {}): Promise<{ profile: Profile; work: Work }> {
   const profile = await requireProfile();
   const work = await getRepo().getWork(workId);
   if (!work) throw new ApiError("not_found", "Ish topilmadi.");
-  if (work.owner_id !== profile.id) throw new ApiError("forbidden", "Bu ish sizga tegishli emas.");
+  // shared Studio work (spec §4.5b "Birgalikdagi loyiha"): collaborators view and add versions; only the owner publishes
+  const collaborator = !opts.ownerOnly && (work.collaborators ?? []).includes(profile.id);
+  if (work.owner_id !== profile.id && !collaborator) throw new ApiError("forbidden", "Bu ish sizga tegishli emas.");
   return { profile, work };
 }
 

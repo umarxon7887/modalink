@@ -1,5 +1,5 @@
 import "server-only";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 import { getRepo } from "@/lib/data";
 import type { Offer, Organization } from "@/lib/data/types";
 

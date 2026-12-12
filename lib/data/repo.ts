@@ -1,6 +1,6 @@
 import type { SearchFilters } from "@/lib/search";
 import type { WorkSim } from "@/lib/matching";
-import type { AiJob, Application, Conversation, Follow, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 export type NewVersion = Omit<Version, "id" | "created_at" | "is_starred" | "mask_path"> & {
   id?: string;
@@ -102,6 +102,26 @@ export interface Repo {
   follow(f: { follower_id: string; target_profile_id?: string | null; target_org_id?: string | null }): Promise<void>;
   unfollow(f: { follower_id: string; target_profile_id?: string | null; target_org_id?: string | null }): Promise<void>;
   listFollows(q: { followerId?: string; profileId?: string; orgId?: string }): Promise<Follow[]>;
+
+  // ---- community: posts (platform §4.5a) ----
+  createPost(p: Omit<Post, "id" | "created_at" | "like_count" | "comment_count">): Promise<Post>;
+  getPost(id: string): Promise<Post | null>;
+  listPosts(q: { kinds?: Post["kind"][]; authorIds?: string[]; limit?: number }): Promise<Post[]>;
+  /** toggles; returns the new like state and count */
+  toggleLike(postId: string, userId: string): Promise<{ liked: boolean; count: number }>;
+  likedPostIds(userId: string, postIds: string[]): Promise<Set<string>>;
+  addComment(c: Omit<PostComment, "id" | "created_at">): Promise<PostComment>;
+  listComments(postId: string): Promise<PostComment[]>;
+  /** one vote per user per poll (re-voting moves the vote); returns the updated poll */
+  votePoll(postId: string, userId: string, idx: number): Promise<Post>;
+  myPollVotes(userId: string, postIds: string[]): Promise<Map<string, number>>;
+
+  // ---- contests (platform §4.5c) ----
+  addVote(v: Omit<Vote, "created_at">): Promise<void>;
+  removeVote(applicationId: string, voterId: string): Promise<void>;
+  listVotes(q: { offerId?: string; voterId?: string }): Promise<Vote[]>;
+  setJudgeScore(s: JudgeScore): Promise<void>;
+  listJudgeScores(applicationIds: string[]): Promise<JudgeScore[]>;
 
   /** Vector search when `embedding` is given, else tag (lexical) search. Public published works only. */
   searchWorks(args: { embedding: number[] | null; keywordsEn: string[]; filters: SearchFilters; limit: number }): Promise<Work[]>;

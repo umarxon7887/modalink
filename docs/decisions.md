@@ -109,3 +109,12 @@ decision, why.
 30. **PDF portfolio** uses the print stylesheet + `window.print()` (spec's stated fallback), not
     `@react-pdf/renderer` — it is next in the cut order and the browser's "Save as PDF" is reliable
     offline. "Biznes bahosi" shows "—" and "Kolleksiyalar"/"Biznes sharhlari" are empty states (spec allows).
+31. **Contest finalize before the deadline** is allowed only with `DEMO_MODE=true` (the live demo cannot
+    wait); otherwise the API requires `submissions_close_at` to have passed. Normalised judge score =
+    (avg − 1) / 9; vote share over all votes in the contest. AI Mixer (2nd priority) not built.
+32. **Shared Studio work.** `works.collaborators` lets a room partner open the editor and add versions
+    (files stay under the owner's storage folder); only the owner publishes. Poll images are copied to
+    `public/posts/...` so a draft work's private files never become public.
+33. **`ApiError` lives in `lib/api-error.ts`** so server libraries (AI, matching, seed) do not import the
+    session/Next navigation code. Header background is 95 % opaque (was translucent) — muted nav text
+    failed contrast over dark heroes.

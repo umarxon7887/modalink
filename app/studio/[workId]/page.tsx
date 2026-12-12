@@ -13,7 +13,7 @@ export default async function EditorPage({ params, searchParams }: PageProps<"/s
   const profile = await requireProfilePage(`/studio/${workId}`);
   if (!/^[0-9a-f-]{36}$/.test(workId)) notFound();
   const work = await getRepo().getWork(workId);
-  if (!work || work.owner_id !== profile.id) notFound();
+  if (!work || (work.owner_id !== profile.id && !(work.collaborators ?? []).includes(profile.id))) notFound();
   const detail = await toWorkDetail(work);
   return (
     <>
@@ -27,7 +27,7 @@ export default async function EditorPage({ params, searchParams }: PageProps<"/s
         )}
       </div>
       <div className="hidden md:block">
-        <Editor key={detail.id} initial={detail} startTool={typeof sp.tool === "string" ? sp.tool : undefined} />
+        <Editor key={detail.id} initial={detail} startTool={typeof sp.tool === "string" ? sp.tool : undefined} forOffer={typeof sp.for_offer === "string" ? sp.for_offer : null} />
       </div>
     </>
   );

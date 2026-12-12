@@ -11,6 +11,7 @@ export const SEED_DESIGNERS = [
   { handle: "kamola-y", full_name: "Kamola Yusupova", city: "Farg'ona", school: "Farg'ona davlat universiteti", grad_year: 2024, open_to: ["fulltime"], specialties: ["dizayner", "konstruktor"] },
   { handle: "otabek-s", full_name: "Otabek Saidov", city: "Andijon", school: "Andijon mashinasozlik instituti", grad_year: 2026, open_to: ["freelance"], specialties: ["illyustrator"] },
   { handle: "nilufar-x", full_name: "Nilufar Xolmatova", city: "Xiva", school: "Urganch davlat universiteti", grad_year: 2025, open_to: ["internship", "freelance"], specialties: ["dizayner"] },
+  { handle: "shahzoda-a", full_name: "Shahzoda Alimova", city: "Toshkent", school: "Milliy rassomlik va dizayn instituti", grad_year: 2026, open_to: ["freelance", "contest"], specialties: ["dizayner"] },
 ];
 
 export interface SeedWork {
@@ -45,6 +46,9 @@ export const SEED_WORKS: SeedWork[] = [
   { designer: 7, daysAgo: 13, look: { garment: "chopon", colors: ["#00A6A6", "#C9A227", "#F7E3B5"], pattern: "adras" }, meta: { style: "ethno", season: ["spring"], occasion: ["festive"], title_uz: "Xorazm uslubidagi chopon" } },
   { designer: 7, daysAgo: 19, look: { garment: "dress", colors: ["#C2A385", "#6B4F3A"], pattern: "linen", sleeve: "long", pockets: true }, meta: { style: "classic", season: ["autumn"], title_uz: "Uzun yengli zig'ir ko'ylak" } },
   { designer: 7, daysAgo: 26, look: { garment: "pants", colors: ["#E8D9A8"], pattern: "linen" }, meta: { style: "minimalist", season: ["summer"], title_uz: "Yozgi zig'ir shim" } },
+  { designer: 8, daysAgo: 3, look: { garment: "dress", colors: ["#1F4E9C", "#C9A227", "#E8D9A8"], pattern: "adras", sleeve: "short" }, meta: { style: "ethno", season: ["spring"], title_uz: "Bahorgi adras ko'ylak" } },
+  { designer: 8, daysAgo: 9, look: { garment: "dress", colors: ["#F4C7C3"], pattern: "linen" }, meta: { style: "minimalist", season: ["spring"], title_uz: "Pushti zig'ir ko'ylak" } },
+  { designer: 8, daysAgo: 21, look: { garment: "chopon", colors: ["#0E2A5C", "#C9A227", "#F7E3B5"], pattern: "adras", belt: true }, meta: { style: "ethno", season: ["autumn"], occasion: ["festive"], title_uz: "Kamarli adras chopon" } },
 ];
 
 /** The scripted demo garment (spec §10): linen summer dress, pastel. */

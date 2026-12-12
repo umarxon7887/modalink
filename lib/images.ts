@@ -1,6 +1,6 @@
 import "server-only";
 import sharp from "sharp";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 
 export const MAX_UPLOAD = 10 * 1024 * 1024;
 

@@ -15,7 +15,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/files/[...path]
     if (!work || work.owner_id !== parts[0]) return new Response("Not found", { status: 404 });
     if (work.status !== "published") {
       const user = await getSessionUser();
-      if (user?.id !== work.owner_id) return new Response("Not found", { status: 404 });
+      if (!user || (user.id !== work.owner_id && !(work.collaborators ?? []).includes(user.id))) return new Response("Not found", { status: 404 });
     }
   }
   const file = await repo.readFile(parts.join("/"));

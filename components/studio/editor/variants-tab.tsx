@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Star, Upload, X } from "lucide-react";
+import { Plus, Star, Upload, Users, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AiLabel, Chip } from "@/components/ui/misc";
@@ -175,6 +175,23 @@ export function VariantsTab({ work, result, byId, aiIndex, run, upsertVersions, 
           <p className="text-footnote text-muted">1–2 ta palitra yoki 1–3 ta HEX rang tanlang.</p>
         )}
       </section>
+
+      {variants.length >= 2 && (
+        <Button
+          className="w-full"
+          onClick={async () => {
+            try {
+              const r = await postJson<{ url: string }>("/api/posts/from-variants", { work_id: work.id, version_ids: variants.map((v) => v.id), question: "Qaysi biri yaxshiroq?" });
+              toast.success("So'rovnoma Hamjamiyatga joylandi");
+              window.open(r.url, "_self");
+            } catch (e) {
+              toast.error((e as Error).message);
+            }
+          }}
+        >
+          <Users className="size-4" strokeWidth={1.75} aria-hidden /> Hamjamiyatdan so&apos;rash
+        </Button>
+      )}
 
       <section aria-labelledby="fab-h" className="space-y-3 border-t border-separator pt-5">
         <h3 id="fab-h" className="text-headline">Print va mato</h3>

@@ -244,3 +244,45 @@ export interface Follow {
   target_org_id: string | null;
   created_at: string;
 }
+
+export type PostKind = "post" | "seeking_partner" | "wip_poll" | "news";
+
+export interface PollOption {
+  version_id?: string | null;
+  label: string;
+  image_path?: string | null;
+}
+
+export interface Post {
+  id: string;
+  author_id: string | null;
+  kind: PostKind;
+  body_uz: string | null;
+  image_paths: string[];
+  work_ids: string[];
+  poll: { options: PollOption[]; votes: Record<string, number> } | null;
+  like_count: number;
+  comment_count: number;
+  created_at: string;
+}
+
+export interface PostComment {
+  id: string;
+  post_id: string;
+  author_id: string | null;
+  body_uz: string;
+  created_at: string;
+}
+
+export interface Vote {
+  offer_id: string;
+  application_id: string;
+  voter_id: string;
+  created_at: string;
+}
+
+export interface JudgeScore {
+  application_id: string;
+  judge_id: string;
+  score: number;
+}

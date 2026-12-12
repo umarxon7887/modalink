@@ -15,7 +15,7 @@ export interface HeaderUser {
 
 export function Header({ user }: { user: HeaderUser | null }) {
   return (
-    <header className="material sticky top-0 z-40 border-b border-separator/70">
+    <header className="material sticky top-0 z-40 border-b border-separator/70 !bg-surface/95">
       <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center gap-x-6 px-4 md:flex-nowrap md:px-6">
         <Logo />
         <NavLinks />

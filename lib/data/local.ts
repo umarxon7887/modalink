@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { rankWorks, scoreWork } from "@/lib/search";
 import type { NewVersion, Repo } from "./repo";
-import type { AiJob, Application, Conversation, Follow, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
+import type { AiJob, Application, Conversation, Follow, JudgeScore, Post, PostComment, Vote, ConversationMember, Message, Notification, Offer, OfferMatch, Organization, OrgMember, OrgNews, Profile, Version, Work } from "./types";
 
 /**
  * Local JSON store for development and offline demos (docs/decisions.md #2).
@@ -27,12 +27,18 @@ interface Db {
   conversation_members: ConversationMember[];
   messages: Message[];
   follows: Follow[];
+  posts: Post[];
+  post_likes: { post_id: string; user_id: string }[];
+  post_comments: PostComment[];
+  poll_votes: { post_id: string; user_id: string; option_idx: number }[];
+  votes: Vote[];
+  judge_scores: JudgeScore[];
 }
 
 const ROOT = process.env.LOCAL_DATA_DIR ?? path.join(process.cwd(), ".data");
 const DB_FILE = path.join(ROOT, "db.json");
 const FILES = path.join(ROOT, "files");
-const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [] });
+const empty = (): Db => ({ profiles: [], works: [], versions: [], saves: [], ai_jobs: [], organizations: [], org_members: [], org_news: [], offers: [], offer_matches: [], notifications: [], applications: [], conversations: [], conversation_members: [], messages: [], follows: [], posts: [], post_likes: [], post_comments: [], poll_votes: [], votes: [], judge_scores: [] });
 
 let queue: Promise<unknown> = Promise.resolve();
 function serial<T>(fn: () => Promise<T>): Promise<T> {
@@ -393,6 +399,71 @@ export const localRepo: Repo = {
     read((db) =>
       db.follows.filter((f) => (!q.followerId || f.follower_id === q.followerId) && (!q.profileId || f.target_profile_id === q.profileId) && (!q.orgId || f.target_org_id === q.orgId)),
     ),
+
+  createPost: (p) =>
+    write((db) => {
+      const row: Post = { ...p, id: randomUUID(), created_at: now(), like_count: 0, comment_count: 0 };
+      db.posts.push(row);
+      return row;
+    }),
+  getPost: (id) => read((db) => db.posts.find((p) => p.id === id) ?? null),
+  listPosts: (q) =>
+    read((db) =>
+      db.posts
+        .filter((p) => (!q.kinds || q.kinds.includes(p.kind)) && (!q.authorIds || (p.author_id && q.authorIds.includes(p.author_id))))
+        .sort(byNewest)
+        .slice(0, q.limit ?? 50),
+    ),
+  toggleLike: (postId, userId) =>
+    write((db) => {
+      const post = mustFind(db.posts, postId, "post");
+      const had = db.post_likes.some((l) => l.post_id === postId && l.user_id === userId);
+      db.post_likes = had ? db.post_likes.filter((l) => !(l.post_id === postId && l.user_id === userId)) : [...db.post_likes, { post_id: postId, user_id: userId }];
+      post.like_count = db.post_likes.filter((l) => l.post_id === postId).length;
+      return { liked: !had, count: post.like_count };
+    }),
+  likedPostIds: (userId, ids) => read((db) => new Set(db.post_likes.filter((l) => l.user_id === userId && ids.includes(l.post_id)).map((l) => l.post_id))),
+  addComment: (c) =>
+    write((db) => {
+      const post = mustFind(db.posts, c.post_id, "post");
+      const row: PostComment = { ...c, id: randomUUID(), created_at: now() };
+      db.post_comments.push(row);
+      post.comment_count = db.post_comments.filter((x) => x.post_id === c.post_id).length;
+      return row;
+    }),
+  listComments: (postId) => read((db) => db.post_comments.filter((c) => c.post_id === postId).sort((a, b) => a.created_at.localeCompare(b.created_at))),
+  votePoll: (postId, userId, idx) =>
+    write((db) => {
+      const post = mustFind(db.posts, postId, "post");
+      db.poll_votes = db.poll_votes.filter((v) => !(v.post_id === postId && v.user_id === userId)).concat({ post_id: postId, user_id: userId, option_idx: idx });
+      const votes: Record<string, number> = {};
+      for (const v of db.poll_votes.filter((x) => x.post_id === postId)) votes[v.option_idx] = (votes[v.option_idx] ?? 0) + 1;
+      post.poll = { options: post.poll?.options ?? [], votes };
+      return post;
+    }),
+  myPollVotes: (userId, ids) => read((db) => new Map(db.poll_votes.filter((v) => v.user_id === userId && ids.includes(v.post_id)).map((v) => [v.post_id, v.option_idx]))),
+  addVote: (v) =>
+    write((db) => {
+      if (db.votes.some((x) => x.application_id === v.application_id && x.voter_id === v.voter_id)) return;
+      db.votes.push({ ...v, created_at: now() });
+      const app = db.applications.find((a) => a.id === v.application_id);
+      if (app) app.vote_count = db.votes.filter((x) => x.application_id === v.application_id).length;
+    }),
+  removeVote: (applicationId, voterId) =>
+    write((db) => {
+      db.votes = db.votes.filter((x) => !(x.application_id === applicationId && x.voter_id === voterId));
+      const app = db.applications.find((a) => a.id === applicationId);
+      if (app) app.vote_count = db.votes.filter((x) => x.application_id === applicationId).length;
+    }),
+  listVotes: (q) => read((db) => db.votes.filter((v) => (!q.offerId || v.offer_id === q.offerId) && (!q.voterId || v.voter_id === q.voterId))),
+  setJudgeScore: (sc) =>
+    write((db) => {
+      db.judge_scores = db.judge_scores.filter((x) => !(x.application_id === sc.application_id && x.judge_id === sc.judge_id)).concat(sc);
+      const app = db.applications.find((a) => a.id === sc.application_id);
+      const all = db.judge_scores.filter((x) => x.application_id === sc.application_id);
+      if (app) app.judge_score = all.reduce((n, x) => n + x.score, 0) / all.length;
+    }),
+  listJudgeScores: (ids) => read((db) => db.judge_scores.filter((x) => ids.includes(x.application_id))),
 
   searchWorks: ({ keywordsEn, filters, limit }) =>
     read((db) => {

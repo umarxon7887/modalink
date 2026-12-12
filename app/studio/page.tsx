@@ -10,11 +10,23 @@ import { LESSONS } from "@/lib/lessons";
 
 export const metadata: Metadata = { title: "Studio" };
 
-export default async function StudioPage() {
+export default async function StudioPage({ searchParams }: PageProps<"/studio">) {
   const profile = await requireProfilePage("/studio");
+  const forOffer = typeof (await searchParams).for_offer === "string" ? String((await searchParams).for_offer) : null;
+  const contest = forOffer ? await getRepo().getOffer(forOffer) : null;
   const works = await toWorkCards(await getRepo().listWorksByOwner(profile.id));
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-12 px-4 py-8 md:px-6 md:py-10">
+      {contest?.type === "contest" && contest.status === "open" && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-ink p-5 text-white" data-testid="contest-banner">
+          <div>
+            <p className="text-footnote text-white/85">Tanlov uchun ish</p>
+            <p className="text-headline">{contest.title_uz}</p>
+            <p className="text-footnote text-white/85">Yangi ish yarating — nashr qilganda tanlovga avtomatik topshiriladi.</p>
+          </div>
+          <NewWorkButton label="Tanlov uchun ish yaratish" forOffer={contest.id} />
+        </section>
+      )}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-large-title">Salom, {profile.full_name.split(" ")[0]}! Bugun nima yaratamiz?</h1>

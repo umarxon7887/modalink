@@ -1,6 +1,6 @@
 import "server-only";
 import { fal } from "@fal-ai/client";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 import { AI_TIMEOUT_MS } from "./config";
 
 let configured = false;

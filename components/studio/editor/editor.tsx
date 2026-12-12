@@ -35,7 +35,7 @@ const TABS: { value: Tab; label: string }[] = [
 export type AiTask = "render" | "variants" | "edit" | "fabric" | "analyze";
 export type RunFn = <T>(task: AiTask, fn: () => Promise<T>) => Promise<T | null>;
 
-export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTool?: string }) {
+export function Editor({ initial, startTool, forOffer = null }: { initial: WorkDetailDTO; startTool?: string; forOffer?: string | null }) {
   const router = useRouter();
   const { work, sketch, result, current, byId, aiIndex, upsertVersions, update } = useWork(initial);
   const s = useEditor();
@@ -299,7 +299,7 @@ export function Editor({ initial, startTool }: { initial: WorkDetailDTO; startTo
         </aside>
       </div>
 
-      <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} work={work} run={run} update={update} />
+      <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} work={work} run={run} update={update} forOffer={forOffer} />
     </div>
   );
 }

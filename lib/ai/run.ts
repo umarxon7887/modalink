@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 import { consume, creditsLeft, DAILY_LIMIT } from "@/lib/credits";
 import { getRepo } from "@/lib/data";
 import type { Profile, Version, VersionKind, VersionParams, Work } from "@/lib/data/types";
@@ -64,7 +64,7 @@ export async function saveGeneratedVersion(args: {
 }): Promise<Version> {
   const repo = getRepo();
   const id = randomUUID();
-  const base = `${args.profile.id}/${args.work.id}/${id}`;
+  const base = `${args.work.owner_id}/${args.work.id}/${id}`; // owner folder, also for collaborators
   await repo.putFile(`${base}.png`, args.png, "image/png");
   let maskPath: string | null = null;
   if (args.maskPng) {

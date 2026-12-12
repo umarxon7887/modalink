@@ -39,12 +39,14 @@ export function PublishDialog({
   work,
   run,
   update,
+  forOffer = null,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   work: WorkDetailDTO;
   run: RunFn;
   update: (fn: (w: WorkDetailDTO) => WorkDetailDTO) => void;
+  forOffer?: string | null;
 }) {
   const router = useRouter();
   const busy = useEditor((s) => s.busy);
@@ -59,6 +61,7 @@ export function PublishDialog({
   const [visibility, setVisibility] = useState<Visibility>(work.visibility);
   const [publishing, setPublishing] = useState(false);
   const [done, setDone] = useState<{ url: string; visibility: Visibility } | null>(null);
+  const [submitToContest, setSubmitToContest] = useState(!!forOffer);
   const started = useRef(false);
 
   // F6: tags + AI-filled title/description before publishing
@@ -99,6 +102,15 @@ export function PublishDialog({
         visibility,
       });
       update((w) => ({ ...w, status: "published", slug: res.slug, title, description, visibility, tags_uz: tags ?? w.tags_uz, cover_version_id: cover, story_version_ids: ordered }));
+      // spec §4.5c: publishing from /studio?for_offer= submits the work to the contest
+      if (forOffer && submitToContest && visibility === "public") {
+        try {
+          await postJson(`/api/offers/${forOffer}/applications`, { message_uz: "Tanlovga Studio'da yaratilgan ish.", work_ids: [work.id] });
+          toast.success("Ish tanlovga topshirildi");
+        } catch (e) {
+          toast.error((e as Error).message);
+        }
+      }
       setDone({ url: res.url, visibility });
       router.refresh();
     } catch (e) {
@@ -205,6 +217,12 @@ export function PublishDialog({
               </div>
             </div>
           </div>
+          {forOffer && (
+            <label className="mt-4 flex items-center gap-2 text-subhead">
+              <input type="checkbox" className="size-4 accent-ink" checked={submitToContest} onChange={(e) => setSubmitToContest(e.target.checked)} />
+              Nashrdan keyin tanlovga topshirish
+            </label>
+          )}
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="plain" onClick={() => onOpenChange(false)}>
               Bekor qilish

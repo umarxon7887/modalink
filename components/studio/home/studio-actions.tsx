@@ -6,10 +6,10 @@ import { Badge } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import { type ToolKey, useCreateWork } from "./new-work-button";
 
-export function NewWorkButton({ label = "Yangi ish", size = "lg" }: { label?: string; size?: "md" | "lg" }) {
+export function NewWorkButton({ label = "Yangi ish", size = "lg", forOffer = null }: { label?: string; size?: "md" | "lg"; forOffer?: string | null }) {
   const { create, busy } = useCreateWork();
   return (
-    <Button variant="primary" size={size} loading={busy} onClick={() => create()}>
+    <Button variant="primary" size={size} loading={busy} onClick={() => create(undefined, forOffer)}>
       {!busy && <Plus className="size-5" strokeWidth={1.75} aria-hidden />}
       {label}
     </Button>

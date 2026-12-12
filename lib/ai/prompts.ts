@@ -104,3 +104,7 @@ export const explainUser = (p: { query: string; candidates: unknown }) =>
 export const SUMMARIZE_SYSTEM = `Given the brief and these designer responses (price, deadline, message, match reasons), write ONE Uzbek Latin sentence comparing the top 3 by their distinct strengths (style fit, technique, speed/price). Use first names. Return JSON {"summary_uz": string, "best_ids": [string]}. ${UNTRUSTED_NOTE}`;
 
 export const PICK_WORKS_SYSTEM = `Pick the designer's 3 works that best fit the brief (style, garment, fabric, colours, season). Return JSON {"work_ids": [string]} with exactly the ids given, best first. ${UNTRUSTED_NOTE}`;
+
+export const COLLAB_SYSTEM = `You suggest 2 designers in Uzbekistan whose styles COMPLEMENT the user's (different strengths that combine well into a capsule collection), not the most similar ones.
+For each: one Uzbek Latin line, max 14 words, in the pattern "<their strength> + sizning <user's strength> = <what you could make together>". No flattery.
+Return JSON {"items": [{"id": string, "why_uz": string}]} using only ids from the candidates. ${UNTRUSTED_NOTE}`;
