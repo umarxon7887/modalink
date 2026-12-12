@@ -30,3 +30,22 @@ export function dataUrlToBuffer(dataUrl: string): Buffer {
   const i = dataUrl.indexOf(",");
   return Buffer.from(dataUrl.slice(i + 1), "base64");
 }
+
+/**
+ * F3: turn the brush mask (alpha = painted) into the purple-marked copy of the render
+ * (#7D3FC9 at 50%), the second image the edit model receives (spec §7 /api/ai/edit).
+ */
+export async function purpleMarked(base: Buffer, maskPng: Buffer): Promise<{ marked: Buffer; mask: Buffer }> {
+  const meta = await sharp(base).metadata();
+  const w = meta.width ?? 1024;
+  const h = meta.height ?? 1024;
+  const alpha = await sharp(maskPng).resize(w, h, { fit: "fill" }).ensureAlpha().extractChannel("alpha").toBuffer();
+  const halfAlpha = await sharp(alpha).linear(0.5, 0).toBuffer();
+  const purple = await sharp({ create: { width: w, height: h, channels: 3, background: "#7D3FC9" } })
+    .joinChannel(halfAlpha)
+    .png()
+    .toBuffer();
+  const marked = await sharp(base).composite([{ input: purple }]).png().toBuffer();
+  const mask = await sharp(alpha).png().toBuffer();
+  return { marked, mask };
+}

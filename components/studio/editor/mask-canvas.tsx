@@ -33,34 +33,47 @@ export default function MaskCanvas({ size }: { size: number }) {
   };
 
   return (
-    <Stage
-      ref={stageRef}
-      width={size}
-      height={size}
-      scaleX={scale}
-      scaleY={scale}
+    <div
       className="absolute inset-0"
-      style={{ cursor: "crosshair", touchAction: "none", opacity: 0.5 }}
       data-testid="mask-canvas"
-      onPointerDown={() => {
-        const p = pos();
-        if (!p) return;
-        drawing.current = true;
-        addMaskStroke(brushSize, p.x, p.y);
-      }}
-      onPointerMove={() => {
-        if (!drawing.current) return;
-        const p = pos();
-        if (p) extendMask(p.x, p.y);
-      }}
-      onPointerUp={() => (drawing.current = false)}
-      onPointerLeave={() => (drawing.current = false)}
+      style={{ opacity: 0.5 }}
     >
-      <Layer>
-        {mask.map((m, i) => (
-          <Line key={i} points={m.points} stroke="#7D3FC9" strokeWidth={m.size} lineCap="round" lineJoin="round" tension={0.3} listening={false} />
-        ))}
-      </Layer>
-    </Stage>
+      <Stage
+        ref={stageRef}
+        width={size}
+        height={size}
+        scaleX={scale}
+        scaleY={scale}
+        style={{ cursor: "crosshair", touchAction: "none" }}
+        onPointerDown={() => {
+          const p = pos();
+          if (!p) return;
+          drawing.current = true;
+          addMaskStroke(brushSize, p.x, p.y);
+        }}
+        onPointerMove={() => {
+          if (!drawing.current) return;
+          const p = pos();
+          if (p) extendMask(p.x, p.y);
+        }}
+        onPointerUp={() => (drawing.current = false)}
+        onPointerLeave={() => (drawing.current = false)}
+      >
+        <Layer>
+          {mask.map((m, i) => (
+            <Line
+              key={i}
+              points={m.points}
+              stroke="#7D3FC9"
+              strokeWidth={m.size}
+              lineCap="round"
+              lineJoin="round"
+              tension={0.3}
+              listening={false}
+            />
+          ))}
+        </Layer>
+      </Stage>
+    </div>
   );
 }

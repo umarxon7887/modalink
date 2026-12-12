@@ -27,11 +27,11 @@ export function Badge({ tone = "neutral", className, children }: { tone?: BadgeT
 }
 
 /** Purple "AI · 3-variant" label on AI results (spec §8). */
-export function AiLabel({ n, kind = "variant", className }: { n: number; kind?: string; className?: string }) {
+export function AiLabel({ n, kind = "variant", compact, className }: { n: number; kind?: string; compact?: boolean; className?: string }) {
   return (
     <span className={cn("inline-flex h-6 items-center gap-1 rounded-full bg-ai px-2.5 text-footnote font-semibold text-white shadow-sm", className)}>
       <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden />
-      AI · {n}-{kind}
+      {compact ? `AI · ${n}` : `AI · ${n}-${kind}`}
     </span>
   );
 }
