@@ -11,7 +11,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 type BadgeTone = "draft" | "published" | "ready" | "ai" | "neutral";
 export function Badge({ tone = "neutral", className, children }: { tone?: BadgeTone; className?: string; children: React.ReactNode }) {
   const tones: Record<BadgeTone, string> = {
-    draft: "bg-black/[0.06] text-muted",
+    draft: "border border-separator bg-surface/60 text-ink",
     published: "bg-black/[0.06] text-ink",
     ready: "bg-success-soft text-success-text",
     ai: "bg-ai-soft text-ai",

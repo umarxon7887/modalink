@@ -8,10 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "e2e": "playwright test --trace off",
+    "e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "demo-assets": "tsx scripts/make-demo-assets.mts",
-    "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.mts"
+    "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.mts",
+    "check:keys": "node scripts/check-keys.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

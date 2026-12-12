@@ -1,27 +1,27 @@
 feature,area,priority,original,clone,notes
-Studio home tool cards,studio,must,The New Black,no,S02
-My works grid + empty state,studio,must,Dribbble,no,S02
-Learn row (3 lessons),studio,should,spec,no,S02/S08
-New work creates draft,studio,must,spec,no,POST /api/works
-Sketch upload PNG/JPG <=10MB,editor,must,Vizcom,no,F1 input
-Draw on canvas (pen/eraser/undo),editor,must,Vizcom,no,react-konva
-Silhouette templates (6),editor,should,CLO 3D,no,F9
-F1 Sketch to render,ai,must,Vizcom,no,nano-banana-2/edit
-Before/after compare slider,editor,must,spec,no,react-compare-slider
-F2 Colour variants (4 parallel),ai,must,Raspberry AI,no,palettes
-F3 Brush mask edit,ai,must,NewArc/CotonAI,no,purple mark composite
-F4 Fabric / print swap,ai,should,The New Black,no,cut first if late
-Undo last AI change (Qaytarish),editor,must,spec,no,parent_id
-History tab,editor,must,spec,no,versions
-F5 AI advisor (3 parts),ai,must,spec,no,Claude
-F6 Style tags (editable),ai,must,spec,no,zod
-F7 Publish dialog + success,portfolio,must,Behance,no,
-F8 Share link without account,portfolio,must,Mercer,no,/w/[slug]
-Designer profile + style summary,portfolio,must,spec,no,/d/[handle]
-Katalog masonry + filters,katalog,must,Dribbble,no,
-Katalog AI search,katalog,must,spec,no,Claude + gte-small
-Save from Katalog,katalog,should,Dribbble,no,saves
-Auth magic link + Google,backend,must,spec,no,Supabase
-DEMO_MODE fallbacks,ai,must,spec,no,public/demo
+Studio home tool cards,studio,must,The New Black,yes,S02
+My works grid + empty state,studio,must,Dribbble,yes,S02
+Learn row (3 lessons),studio,should,spec,yes,S02/S08
+New work creates draft,studio,must,spec,yes,POST /api/works
+Sketch upload PNG/JPG <=10MB,editor,must,Vizcom,yes,F1 input
+Draw on canvas (pen/eraser/undo),editor,must,Vizcom,yes,react-konva
+Silhouette templates (6),editor,should,CLO 3D,yes,F9
+F1 Sketch to render,ai,must,Vizcom,yes,nano-banana-2/edit
+Before/after compare slider,editor,must,spec,yes,react-compare-slider
+F2 Colour variants (4 parallel),ai,must,Raspberry AI,yes,palettes
+F3 Brush mask edit,ai,must,NewArc/CotonAI,yes,purple mark composite
+F4 Fabric / print swap,ai,should,The New Black,yes,cut first if late
+Undo last AI change (Qaytarish),editor,must,spec,yes,parent_id
+History tab,editor,must,spec,yes,versions
+F5 AI advisor (3 parts),ai,must,spec,yes,Claude
+F6 Style tags (editable),ai,must,spec,yes,zod
+F7 Publish dialog + success,portfolio,must,Behance,yes,
+F8 Share link without account,portfolio,must,Mercer,yes,/w/[slug]
+Designer profile + style summary,portfolio,must,spec,yes,/d/[handle]
+Katalog masonry + filters,katalog,must,Dribbble,yes,
+Katalog AI search,katalog,must,spec,yes,Claude + gte-small
+Save from Katalog,katalog,should,Dribbble,yes,saves
+Auth magic link + Google,backend,must,spec,yes,Supabase
+DEMO_MODE fallbacks,ai,must,spec,yes,public/demo
 Moodboard,studio,could,Make the Dot,skip,"Tez orada" card only
 3D,editor,skip,CLO 3D,skip,out of scope

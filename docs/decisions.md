@@ -35,3 +35,17 @@ decision, why.
    Katalog are per-user/dynamic, so the classic dynamic rendering model is
    used for the MVP (simpler, fewer Suspense boundaries). Revisit for the
    public `/w/[slug]` pages after the hackathon.
+10. **F3 fallback model.** Spec lists `openai/gpt-image-2/edit` (real mask param) as the F3
+    fallback; it was not verified on fal, so F3 falls back to `fal-ai/nano-banana-pro/edit` with
+    the same two-image (render + purple-marked copy) prompt. Revisit with a real key.
+11. **Search never breaks.** If Claude query parsing fails, `/api/search` uses the offline Uzbek →
+    English keyword parser (`lib/tags-dict.ts`) instead of returning an error; if embeddings are
+    unavailable, tag (lexical) ranking is used (spec §4 fallback "faqat teglar bo'yicha").
+12. **Claude refusal fallback.** Claude calls use `client.beta.messages` with
+    `server-side-fallback-2026-07-01` + `fallbacks: "default"`, so a policy decline is retried on a
+    fallback model automatically; structured output (`betaZodOutputFormat`) + zod re-validation.
+13. **Mobile.** Editor is view-only below 768px (spec §9); Studio home, Katalog, project and
+    profile pages are responsive.
+14. **Accessibility check.** Lighthouse was not run; the e2e suite runs axe (WCAG 2 A/AA) on the
+    studio, editor, project page and Katalog and fails on serious/critical issues (passes).
+    Draft badge contrast was fixed after axe flagged 4.06:1.
