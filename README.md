@@ -38,6 +38,7 @@ npm run dev           # http://localhost:3000
 npm test              # Vitest: kredit, palitra, zod sxema, style_summary, qidiruv
 npm run e2e           # Playwright: 21 ta test, jumladan 5 daqiqalik to'liq platforma demosi va xavfsizlik (Chrome kerak)
 npm run build && npm run check:keys   # brauzer bundle'ida kalit nomlari yo'qligini tekshiradi
+node --env-file=.env.local scripts/smoke-supabase.mjs   # haqiqiy Supabase loyihasida 26 ta smoke tekshiruv (ilova :3312 da ishlab turishi kerak)
 ```
 
 ## Demo uchun

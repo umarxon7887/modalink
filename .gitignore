@@ -48,4 +48,5 @@ next-env.d.ts
 
 /.data-e2e/
 /.next-e2e/
+/.next-sb/
 /.data-seedcheck/

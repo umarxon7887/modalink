@@ -137,3 +137,9 @@ decision, why.
     SELECT only, service role all; work_views server-only; function search_path pinned). The app accepts the
     newer `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as the anon key. The `embed` Edge Function keeps verify_jwt,
     so `SUPABASE_SERVICE_ROLE_KEY` must be the legacy service_role JWT (sb_secret_ keys are not JWTs).
+37. **Supabase smoke test (2026-12-13, "MF space", AI in DEMO_MODE):** `scripts/smoke-supabase.mjs` — 26/26: Katalog
+    from Supabase, signed Storage URLs, AI search over pgvector, magic-link sign-in (token_hash), profile, upload →
+    analyse → publish with Edge-Function embeddings, RLS write/read denials for a signed-in user, rooms policy,
+    business/community/fair pages, PDF from Storage. The callback also accepts `?token_hash=&type=`. The e2e config
+    blanks every Supabase variable so the suite never touches the real project. Region is ap-northeast-1:
+    ~0.65 s per DB round trip, Katalog renders in 4–6 s; a Frankfurt project would be much faster for Uzbekistan.

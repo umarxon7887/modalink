@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-e2e/**",
+    ".next-sb/**",
     ".data/**",
     ".data-e2e/**",
     "test-results/**",
