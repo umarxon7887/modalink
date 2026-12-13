@@ -372,7 +372,7 @@ const community = async (q: PageQuery) => {
     filter,
     meId: viewer?.id ?? null,
     posts: plain(posts),
-    rooms: rooms.slice(0, 4).map((r) => ({ id: r.id, slug: r.slug, members: r.members })),
+    rooms: rooms.slice(0, 4).map((r) => ({ id: r.id, slug: r.slug, members: r.members, title: r.title })),
     contest: c ? { id: c.id, title_uz: c.title_uz, prize_uz: c.prize_uz, orgName: c.org?.name ?? null } : null,
     suggestions: suggestions.map((s) => ({ id: s.id, why_uz: s.why_uz, profile: { full_name: s.profile.full_name, avatar_url: s.profile.avatar_url, handle: s.profile.handle } })),
     myWorks: myWorks.map((w) => ({ id: w.id, title: w.title, cover_url: w.cover_url })),
@@ -405,6 +405,7 @@ const room = async (q: PageQuery) => {
     messages: plain(msgs) as unknown as ChatMessage[],
     pinnedWorks,
     partners: viewer ? memberProfiles.filter((p) => p.id !== viewer.id && p.role === "designer").map((p) => ({ id: p.id, full_name: p.full_name })) : [],
+    members: memberProfiles.slice(0, 12).map((p) => ({ id: p.id, full_name: p.full_name, avatar_url: p.avatar_url, handle: p.handle, title: p.specialties?.[0] ?? null })),
     myWorks: myWorks.map((w) => ({ id: w.id, slug: w.slug, title: w.title, cover_url: w.cover_url })),
   });
 };
@@ -431,7 +432,14 @@ const contest = async (q: PageQuery) => {
   const myMatch = viewer?.role === "designer" ? (await repo.listOfferMatches({ designerId: viewer.id })).find((m) => m.offer_id === id) : null;
   const myApp = viewer ? apps.find((a) => a.designer_id === viewer.id) : null;
   const myWorks = viewer?.role === "designer" && !myApp ? await toWorkCards(await repo.listWorksByOwner(viewer.id, { publishedOnly: true })) : [];
-  const entry = (a: Application) => ({ id: a.id, designer_id: a.designer_id, work_ids: a.work_ids, vote_count: a.vote_count, final_score: a.final_score ?? null });
+  // design v2 score cards: average judge score per entry (public once given, like the final result)
+  const allScores = await repo.listJudgeScores(apps.map((a) => a.id));
+  const avg = new Map<string, number>();
+  for (const a of apps) {
+    const xs = allScores.filter((s) => s.application_id === a.id).map((s) => s.score);
+    if (xs.length) avg.set(a.id, xs.reduce((x, y) => x + y, 0) / xs.length);
+  }
+  const entry = (a: Application) => ({ id: a.id, designer_id: a.designer_id, work_ids: a.work_ids, vote_count: a.vote_count, final_score: a.final_score ?? null, judge_avg: avg.get(a.id) ?? null });
   return ok({
     id,
     tab,
@@ -440,7 +448,7 @@ const contest = async (q: PageQuery) => {
     isMember,
     viewer: viewer ? { id: viewer.id, role: viewer.role } : null,
     apps: apps.map(entry),
-    designers: designers.map((p) => ({ id: p.id, full_name: p.full_name })),
+    designers: designers.map((p) => ({ id: p.id, full_name: p.full_name, avatar_url: p.avatar_url })),
     works,
     myVoteIds: myVotes.map((v) => v.application_id),
     myScores: myScores.map((s) => ({ application_id: s.application_id, score: s.score })),

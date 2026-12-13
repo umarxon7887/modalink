@@ -1,7 +1,7 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
 import { motion } from "framer-motion";
-import { Trophy } from "lucide-react";
+import { Heart, Trophy } from "lucide-react";
 import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -38,12 +38,13 @@ export function VoteButton({ applicationId, initialCount, initialVoted, disabled
   }
   return (
     <div className="flex items-center gap-2">
-      <motion.span key={count} initial={{ scale: 0.97 }} animate={{ scale: 1 }} className="text-subhead font-semibold" aria-live="polite" data-testid="vote-count">
-        {count} ovoz
-      </motion.span>
-      <Button size="sm" variant={voted ? "secondary" : "primary"} onClick={toggle} loading={busy} disabled={!!disabledReason} title={disabledReason ?? undefined} aria-pressed={voted}>
+      <Button size="md" variant={voted ? "secondary" : "primary"} onClick={toggle} loading={busy} disabled={!!disabledReason} title={disabledReason ?? undefined} aria-pressed={voted} className="flex-1">
+        <Heart className={voted ? "size-4 fill-terracotta text-terracotta" : "size-4"} strokeWidth={1.8} aria-hidden />
         {voted ? "Ovozni qaytarish" : "Ovoz berish"}
       </Button>
+      <motion.span key={count} initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="min-w-[52px] text-right text-[13px] font-bold" aria-live="polite" data-testid="vote-count">
+        {count} ovoz
+      </motion.span>
     </div>
   );
 }
@@ -64,7 +65,7 @@ export function JudgeSelect({ applicationId, initial }: { applicationId: string;
           if (!res.ok) toast.error("Baho saqlanmadi");
           else toast.success(`Baho: ${score}`);
         }}
-        className="h-8 rounded-input border border-separator bg-surface px-1.5"
+        className="h-8 rounded-[9px] border border-line bg-white px-1.5"
       >
         <option value={0} disabled>
           —

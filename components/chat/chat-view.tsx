@@ -10,6 +10,7 @@ import { Avatar } from "@/components/ui/misc";
 import { toast } from "@/components/ui/toast";
 import { formatUzs } from "@/lib/brief-parse";
 import { createClient } from "@/lib/supabase/client";
+import { Spark } from "@/components/ui/ml";
 import { cn, formatDate } from "@/lib/utils";
 
 export interface ChatWork {
@@ -74,7 +75,7 @@ function MixBubble({ m }: { m: ChatMessage }) {
     setBusy(null);
   }
   return (
-    <div className="max-w-[320px] rounded-[16px] border border-ai/20 bg-ai-soft p-3" data-testid="mix-result">
+    <div className="aibox max-w-[320px] p-3" data-testid="mix-result">
       <p className="flex items-center gap-1.5 text-footnote font-semibold text-ai">
         <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden /> AI Mixer
       </p>
@@ -99,6 +100,15 @@ function MixBubble({ m }: { m: ChatMessage }) {
 /** Spec §8 MessageBubble: own messages right, others left; system messages centered; brief as a card. */
 export function MessageBubble({ m, mine }: { m: ChatMessage; mine: boolean }) {
   if (m.kind === "ai" && m.payload?.mix) return <MixBubble m={m} />;
+  if (m.kind === "ai")
+    return (
+      <div className="aibox max-w-[92%] p-3.5" data-testid="ai-message">
+        <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-violet-2">
+          <Spark className="size-3.5 text-violet" /> ModaLink AI · {time(m.created_at)}
+        </p>
+        {m.body && <p className="mt-1 text-[13px] text-ink">{m.body}</p>}
+      </div>
+    );
   if (m.kind === "system") return <p className="mx-auto max-w-[80%] rounded-full border border-separator bg-surface px-3 py-1 text-center text-footnote text-ink">{m.body}</p>;
   const brief = m.kind === "brief" ? ((m.payload?.brief as BriefPayload | undefined) ?? null) : null;
   return (
@@ -117,11 +127,12 @@ export function MessageBubble({ m, mine }: { m: ChatMessage; mine: boolean }) {
             </p>
           </div>
         )}
-        {m.body && <p className={cn("whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-subhead", mine ? "bg-primary text-white" : "bg-surface text-ink shadow-sm")}>{m.body}</p>}
+        {!mine && m.sender && <span className="px-1 text-[12px] font-bold">{m.sender.full_name}</span>}
+        {m.body && <p className={cn("whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-[13.5px]", mine ? "btn-violet bg-violet text-white" : "border border-line bg-white text-ink")}>{m.body}</p>}
         {m.works.map((w) => (
           <WorkAttachment key={w.id} w={w} />
         ))}
-        <span className="text-[13px] text-muted">{time(m.created_at)}</span>
+        <span className="px-1 text-[12px] text-grey-2">{time(m.created_at)}</span>
       </div>
     </div>
   );
@@ -214,7 +225,7 @@ export function ChatView({ conversationId, meId, initial, myWorks, canWrite = tr
         <div ref={endRef} />
       </div>
       {canWrite && (
-        <form onSubmit={send} className="relative border-t border-separator bg-surface/80 p-3">
+        <form onSubmit={send} className="relative border-t border-line bg-white p-3">
           {attach.length > 0 && <p className="mb-2 text-footnote text-muted">{attach.length} ta ish biriktirildi</p>}
           {picker && (
             <div className="absolute bottom-full left-3 mb-2 grid max-h-72 w-80 grid-cols-3 gap-2 overflow-y-auto rounded-card bg-surface p-3 shadow-pop" role="dialog" aria-label="Ish biriktirish">
@@ -247,7 +258,7 @@ export function ChatView({ conversationId, meId, initial, myWorks, canWrite = tr
                 }
               }}
               placeholder="Xabar yozing…"
-              className="max-h-32 min-h-10 flex-1 resize-none rounded-input border border-border-input/50 bg-surface px-3 py-2 text-subhead focus:border-primary focus:outline-none"
+              className="max-h-32 min-h-11 flex-1 resize-none rounded-input border border-line bg-ivory px-3.5 py-2.5 text-[13.5px] focus:border-violet-line focus:bg-white focus:outline-none"
             />
             <Button type="submit" variant="primary" loading={sending} disabled={!text.trim() && !attach.length} aria-label="Yuborish">
               <Send className="size-4" strokeWidth={1.75} aria-hidden /> Yuborish

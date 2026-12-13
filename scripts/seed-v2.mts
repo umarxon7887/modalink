@@ -597,6 +597,8 @@ async function post(h: string | null, kind: "post" | "seeking_partner" | "news" 
     poll: extra.poll ? { options: extra.poll.map((o) => ({ label: o.label, image_path: null })), votes: {} } : null,
   });
 }
+await post(null, "news", "Toshkentda 24–25 yanvar kunlari \"Yosh dizaynerlar yarmarkasi\" bo'lib o'tadi — 64 stend va 30+ brend.");
+await post(null, "news", "Ikat Atelier yozgi atlas kapsulasi uchun dizaynerlar qidirmoqda: byudjet 50–120 mln so'm.");
 const p1 = await post("dilnoza-yusupova", "post", "Yangi kolleksiyamdan bir nechta kadr! Ilhom manbai — o'zbek atlasining zamonaviy talqini. Sizga qaysi obraz ko'proq yoqdi?", {
   images: ["lenta/post1", "lenta/post2", "lenta/post3", "works/d02-2"],
 });
@@ -627,8 +629,6 @@ if (poll) {
     await repo.votePoll(poll.id, did(h), r < 46 ? 0 : r < 78 ? 1 : r < 92 ? 2 : 3);
   }
 }
-await post(null, "news", "Toshkentda 24–25 yanvar kunlari \"Yosh dizaynerlar yarmarkasi\" bo'lib o'tadi — 64 stend va 30+ brend.");
-await post(null, "news", "Ikat Atelier yozgi atlas kapsulasi uchun dizaynerlar qidirmoqda: byudjet 50–120 mln so'm.");
 console.log("seed-v2: feed posts, poll and news");
 
 // ---------- fair ----------
