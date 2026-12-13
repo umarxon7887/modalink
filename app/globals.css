@@ -92,6 +92,7 @@ html { background: var(--color-ivory); color: var(--color-ink); }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.45; }
 
 /* Headings: Playfair for h1/h2 (prototype rule), Manrope bold for h3+ */
+h3 { font-weight: 700; }
 h1, h2, .serif { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.015em; }
 h1 em, h2 em, .serif em, .accent { font-style: italic; color: var(--color-violet); font-weight: 500; }
 .on-dark h1 em, .on-dark h2 em, .on-dark .accent { color: #b9a6ec; }

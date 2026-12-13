@@ -14,8 +14,10 @@ import type { ExplainCandidate, MatchExplanation, OfferTags } from "@/lib/schema
 /** One "nega mos" engine for Katalog, offers and the fair (platform spec §2, §5.1). */
 
 export interface DesignerMatch {
-  designer: Pick<Profile, "id" | "handle" | "full_name" | "avatar_url" | "city" | "open_to" | "grad_year" | "style_summary">;
+  designer: Pick<Profile, "id" | "handle" | "full_name" | "avatar_url" | "city" | "open_to" | "grad_year" | "style_summary"> & Partial<Pick<Profile, "specialties" | "follower_count">>;
   score: number;
+  /** true when listed without a query (no AI percent / reason) */
+  browse?: boolean;
   why_uz: string | null;
   works: WorkCardDTO[];
 }

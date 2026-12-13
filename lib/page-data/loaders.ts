@@ -48,9 +48,9 @@ const header = async () => ok({ user: await getHeaderUser() });
 
 const katalog = async () => {
   const repo = getRepo();
-  const [works, user, cur] = await Promise.all([repo.listPublicWorks(60), getSessionUser(), curated()]);
+  const [works, user, cur, stats] = await Promise.all([repo.listPublicWorks(60), getSessionUser(), curated(), repo.countPlatform()]);
   const saved = user ? await repo.listSaves(user.id) : [];
-  return ok({ initial: await toWorkCards(works), savedIds: saved, signedIn: !!user, curated: cur });
+  return ok({ initial: await toWorkCards(works), savedIds: saved, signedIn: !!user, curated: cur, stats });
 };
 
 const work = async (q: PageQuery) => {
@@ -61,10 +61,32 @@ const work = async (q: PageQuery) => {
     repo.getProfile(w.owner_id),
     repo.listVersionsByIds([...new Set([...w.story_version_ids, w.cover_version_id ?? ""])].filter(Boolean)),
   ]);
+  // design v2: the designer's other works and lexically similar works from other designers
+  const [own, pub, viewer] = await Promise.all([repo.listWorksByOwner(w.owner_id, { publishedOnly: true, publicOnly: true }), repo.listPublicWorks(400), viewerOrNull()]);
+  const kw = w.tags ? [...w.tags.keywords, ...w.tags.style, ...w.tags.fabric] : [];
+  const { scoreWork } = await import("@/lib/search");
+  const similar = pub
+    .filter((x) => x.owner_id !== w.owner_id)
+    .map((x) => ({ x, s: scoreWork(x, kw) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 4);
+  const { toPercent } = await import("@/lib/matching");
+  const similarCards = await toWorkCards(similar.map((x) => x.x));
+  const moreCards = await toWorkCards(own.filter((x) => x.id !== w.id).slice(0, 4));
+  const saved = viewer ? (await repo.listSaves(viewer.id)).includes(w.id) : false;
   return ok({
-    work: { id: w.id, title: w.title, description: w.description, tags_uz: w.tags_uz, cover_version_id: w.cover_version_id, story_version_ids: w.story_version_ids, visibility: w.visibility },
-    owner: owner ? { handle: owner.handle, full_name: owner.full_name, avatar_url: owner.avatar_url, city: owner.city, contact_url: owner.contact_url } : null,
+    work: { id: w.id, title: w.title, description: w.description, tags_uz: w.tags_uz, cover_version_id: w.cover_version_id, story_version_ids: w.story_version_ids, visibility: w.visibility, advice: w.advice, likes_count: w.likes_count, published_at: w.published_at, created_at: w.created_at, garment_type: w.garment_type },
+    owner: owner
+      ? {
+          id: owner.id, handle: owner.handle, full_name: owner.full_name, avatar_url: owner.avatar_url, city: owner.city, contact_url: owner.contact_url,
+          specialties: owner.specialties, open_to: owner.open_to, verified: (owner.badges ?? []).includes("verified"), follower_count: owner.follower_count ?? 0, works: own.length,
+        }
+      : null,
     versions: await toVersionDTOs(versions),
+    more: moreCards,
+    similar: similarCards.map((c, i) => ({ ...c, score: kw.length ? toPercent(similar[i].s) : null })),
+    viewer: viewer ? { id: viewer.id, role: viewer.role } : null,
+    saved,
   });
 };
 
@@ -78,12 +100,12 @@ const handleLink = async (q: PageQuery) => {
   return missing();
 };
 
-const PROFILE_TABS = ["ishlar", "kolleksiyalar", "hamkorliklar", "sharhlar"] as const;
+const PROFILE_TABS = ["umumiy", "ishlar", "xizmatlar", "tajriba", "hamkorliklar"] as const;
 const designer = async (q: PageQuery) => {
   const repo = getRepo();
   const profile = await repo.getProfileByHandle(q.handle ?? "");
   if (!profile || profile.role === "business") return missing();
-  const tab = PROFILE_TABS.find((t) => t === q.tab) ?? "ishlar";
+  const tab = PROFILE_TABS.find((t) => t === q.tab) ?? "umumiy";
   const viewer = await viewerOrNull();
   const [works, follows, apps] = await Promise.all([
     toWorkCards(await repo.listWorksByOwner(profile.id, { publishedOnly: true, publicOnly: true })),
@@ -100,8 +122,29 @@ const designer = async (q: PageQuery) => {
     followed: follows.length > 0,
     selectedCount: selected.length,
     collabOffers: collabOffers.map((o) => ({ id: o.id, title_uz: o.title_uz, org: o.org })),
+    similar: await similarDesigners(profile),
+    editOpen: q.tahrir === "1",
   });
 };
+
+/** Designers sharing the profile's main style (design v2 "O'xshash dizaynerlar"). */
+async function similarDesigners(p: Profile) {
+  const repo = getRepo();
+  const style = p.style_summary?.styles[0]?.name;
+  const all = (await repo.listDesigners(200)).filter((d) => d.id !== p.id);
+  const ranked = all
+    .map((d) => ({ d, s: (d.style_summary?.styles[0]?.name === style ? 2 : 0) + (d.city === p.city ? 1 : 0) + (d.specialties?.[0] === p.specialties?.[0] ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s || (b.d.follower_count ?? 0) - (a.d.follower_count ?? 0))
+    .slice(0, 3);
+  const pub = await repo.listPublicWorks(600);
+  return Promise.all(
+    ranked.map(async ({ d, s }) => ({
+      designer: { id: d.id, handle: d.handle, full_name: d.full_name, avatar_url: d.avatar_url, city: d.city, open_to: d.open_to, specialties: d.specialties, follower_count: d.follower_count ?? 0, verified: (d.badges ?? []).includes("verified") },
+      score: 78 + s * 5,
+      works: await toWorkCards(pub.filter((w) => w.owner_id === d.id).slice(0, 3)),
+    })),
+  );
+}
 
 const org = async (q: PageQuery) => {
   const repo = getRepo();
@@ -114,7 +157,24 @@ const org = async (q: PageQuery) => {
   const followed = viewer ? (await repo.listFollows({ followerId: viewer.id, orgId: o.id })).length > 0 : false;
   const followers = (await repo.listFollows({ orgId: o.id })).length;
   const offers = await withOrgs(await repo.listOffers({ orgId: o.id, status: ["open", "in_progress"] }));
-  return ok({ org: o, news, isMember, viewer: viewer ? { role: viewer.role } : null, ownerId: owner?.user_id ?? null, followed, followers, offers });
+  // design v2: team (org members with photos), recent collaborations (selected applications) and stats
+  const team = (await repo.listProfiles(members.map((m) => m.user_id))).map((p) => ({ id: p.id, full_name: p.full_name, avatar_url: p.avatar_url, title: p.specialties?.[0] ?? null }));
+  const allOffers = await repo.listOffers({ orgId: o.id });
+  const apps = (await Promise.all(allOffers.map((x) => repo.listApplications({ offerId: x.id })))).flat();
+  const picked = apps.filter((a) => a.stage === "selected").slice(0, 6);
+  const designers = new Map((await repo.listProfiles([...new Set(apps.map((a) => a.designer_id))])).map((p) => [p.id, p]));
+  const pickedWorks = await toWorkCards((await Promise.all(picked.map((a) => (a.work_ids[0] ? repo.getWork(a.work_ids[0]) : null)))).filter((w): w is NonNullable<typeof w> => !!w));
+  const collabs = picked.flatMap((a) => {
+    const d = designers.get(a.designer_id);
+    const w = pickedWorks.find((x) => x.id === a.work_ids[0]);
+    const off = allOffers.find((x) => x.id === a.offer_id);
+    return d && w ? [{ id: a.id, title: off?.title_uz ?? w.title, work: w, designer: { full_name: d.full_name, avatar_url: d.avatar_url, handle: d.handle } }] : [];
+  });
+  const designersWorked = new Set(apps.filter((a) => a.stage === "selected" || a.stage === "interview").map((a) => a.designer_id)).size;
+  return ok({
+    org: o, news, isMember, viewer: viewer ? { role: viewer.role } : null, ownerId: owner?.user_id ?? null, followed, followers, offers,
+    team, collabs, stats: { applications: apps.length, designersWorked, offersTotal: allOffers.length },
+  });
 };
 
 // ---------- auth / onboarding ----------

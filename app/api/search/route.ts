@@ -12,6 +12,7 @@ import { explainWorks, keywordsFromTags, matchDesigners } from "@/lib/match-serv
 import { clientIp, rateLimit, TtlCache } from "@/lib/rate-limit";
 import type { SearchParse } from "@/lib/schemas/analyze";
 import { SearchInput } from "@/lib/schemas/api";
+import { toPercent } from "@/lib/matching";
 import { scoreWork } from "@/lib/search";
 
 // Same query → same parse for 10 minutes; uncached AI parses are limited to 10/min per IP (platform spec §1).
@@ -86,7 +87,26 @@ export const POST = handle(async (req: Request) => {
 
   if (mode === "designers") {
     const kw = keywords.length ? keywords : await forMeKeywords(profile);
-    if (!kw.length) return Response.json({ mode, designers: [], understood });
+    if (!kw.length) {
+      // guests without a query: browse designers by followers, each with three works (no percent)
+      const [list, pub] = await Promise.all([repo.listDesigners(120), repo.listPublicWorks(600)]);
+      const cards = await toWorkCards(pub);
+      const by = new Map<string, typeof cards>();
+      for (const c of cards) by.set(c.owner_id, [...(by.get(c.owner_id) ?? []), c]);
+      const browse = list
+        .filter((d) => (by.get(d.id)?.length ?? 0) > 0)
+        .filter((d) => (!filters.city?.length || filters.city.includes(d.city ?? "")) && (!filters.ready || d.open_to.some((o) => o === "freelance" || o === "fulltime")))
+        .sort((a, b) => (b.follower_count ?? 0) - (a.follower_count ?? 0))
+        .slice(0, 24)
+        .map((d) => ({
+          designer: { id: d.id, handle: d.handle, full_name: d.full_name, avatar_url: d.avatar_url, city: d.city, open_to: d.open_to, grad_year: d.grad_year, style_summary: d.style_summary, specialties: d.specialties, follower_count: d.follower_count ?? 0 },
+          score: 0,
+          browse: true,
+          why_uz: null,
+          works: (by.get(d.id) ?? []).slice(0, 3),
+        }));
+      return Response.json({ mode, designers: browse, understood });
+    }
     const designers = await matchDesigners({
       profile, queryText: query_uz || kw.join(", "), keywordsEn: kw,
       filters: { garment_type: filters.garment_type, city: filters.city?.length === 1 ? filters.city[0] : undefined },
@@ -110,17 +130,22 @@ export const POST = handle(async (req: Request) => {
       return (!grad_year || o?.grad_year === grad_year) && (!ready || (o?.open_to.length ?? 0) > 0);
     });
   }
+  let forMe: string[] = [];
+  const views = sort === "views" ? await repo.viewCountsSince("2000-01-01") : null;
   if (!keywords.length) {
     if (sort === "popular") works.sort((a, b) => b.likes_count - a.likes_count);
     else if (sort === "for_me") {
-      const kw = await forMeKeywords(profile);
-      if (kw.length) works = works.map((w) => ({ w, s: scoreWork(w, kw) })).sort((a, b) => b.s - a.s).map((x) => x.w);
-    } else works.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+      forMe = await forMeKeywords(profile);
+      if (forMe.length) works = works.map((w) => ({ w, s: scoreWork(w, forMe) })).sort((a, b) => b.s - a.s).map((x) => x.w);
+    } else if (views) works.sort((a, b) => (views.get(b.id) ?? 0) - (views.get(a.id) ?? 0) || b.likes_count - a.likes_count);
+    else works.sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
   } else if (sort === "popular") works.sort((a, b) => b.likes_count - a.likes_count);
+  else if (views) works.sort((a, b) => (views.get(b.id) ?? 0) - (views.get(a.id) ?? 0));
   works = works.slice(0, 48);
   const cards = await toWorkCards(works);
+  // "Tavsiya etilgan" without a query: percent from the viewer's own styles (no AI call), no reason text
   const result = keywords.length
     ? await explainWorks(profile, query_uz || keywords.join(", "), keywords, cards.map((c) => ({ ...c, sim: scoreWork(c, keywords) })))
-    : cards.map((c) => ({ ...c, score: null, why_uz: null }));
+    : cards.map((c) => ({ ...c, score: forMe.length ? toPercent(scoreWork(c, forMe)) : null, why_uz: null }));
   return Response.json({ mode, works: result, understood, parsed: { keywords_en: keywords, filters } });
 });

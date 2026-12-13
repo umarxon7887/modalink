@@ -87,7 +87,7 @@ export const SearchInput = z.object({
   query_uz: z.string().trim().max(200).default(""),
   filters: SearchFiltersInput.default({}),
   mode: z.enum(["works", "designers"]).default("works"),
-  sort: z.enum(["new", "popular", "for_me"]).default("new"),
+  sort: z.enum(["new", "popular", "for_me", "views"]).default("new"),
   /** after the user removes an "understood" chip, the client re-sends the edited parse instead of re-asking AI */
   parsed_override: z.object({ keywords_en: z.array(z.string().max(60)).max(30), filters: SearchFiltersInput }).optional(),
 });

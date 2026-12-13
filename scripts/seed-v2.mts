@@ -148,7 +148,7 @@ function workPlan(d: SeedDesignerV2) {
     const src = k <= 3 ? d.works[k - 1] : undefined;
     let title = src?.title ?? "";
     if (!title) {
-      if (k === 4) title = `"${out[0]?.title ?? "Kolleksiya"}" eskizi`;
+      if (k === 4) title = `${out[0]?.title ?? "Kolleksiya"} — eskiz`;
       else if (k === 3) title = `${pick(MOTIFS)} detallari`;
       else if (k === 5) title = `${d.city} lookbook`;
       else title = pick(FILL_TITLES);
@@ -223,19 +223,20 @@ async function seedDesigner(d: SeedDesignerV2) {
   });
 
   const plan = workPlan(d);
-  const sketchPath = await storeMedia(`works/d${nn}-4`, `${id}/seed-v2/d${nn}-4.webp`);
   const works: Work[] = [];
   const tagged: { tags: Tags; tags_uz: Tags }[] = [];
   for (const w of plan) {
     const t = buildTags(d, w);
     tagged.push(t);
     const work = await repo.createWork(id, w.title);
+    // files live at {owner}/{work}/{file} like user uploads (file route + storage policies check this)
+    const sketchPath = await storeMedia(`works/d${nn}-4`, `${id}/${work.id}/sketch-d${nn}.webp`);
     const sketchId = randomUUID();
     await repo.createVersion({ id: sketchId, work_id: work.id, parent_id: null, kind: "sketch", image_path: sketchPath, prompt_uz: null, prompt_en: null, params: { kind: w.kind, year: w.year }, model: null });
     let coverId = sketchId;
     const story = [sketchId];
     if (w.k !== 4) {
-      const renderPath = await storeMedia(`works/d${nn}-${w.k}`, `${id}/seed-v2/d${nn}-${w.k}.webp`);
+      const renderPath = await storeMedia(`works/d${nn}-${w.k}`, `${id}/${work.id}/render-d${nn}-${w.k}.webp`);
       coverId = randomUUID();
       await repo.createVersion({
         id: coverId, work_id: work.id, parent_id: sketchId, kind: "render", image_path: renderPath,

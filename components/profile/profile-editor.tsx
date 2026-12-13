@@ -21,12 +21,14 @@ const OPEN = [
 export function ProfileEditor({
   initial,
   works,
+  autoOpen = false,
 }: {
   initial: { services: Service[]; favorite_work_id: string | null; favorite_quote: string | null; education_uz: string | null; open_to: string[] };
   works: { id: string; title: string; cover_url: string | null }[];
+  autoOpen?: boolean;
 }) {
   const router = useAppRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
   const setSvc = (i: number, patch: Partial<Service>) => setV({ ...v, services: v.services.map((s, j) => (j === i ? { ...s, ...patch } : s)) });

@@ -140,7 +140,9 @@ export interface AiJob {
 export type VersionDTO = Version & { image_url: string };
 export type WorkCardDTO = Work & {
   cover_url: string | null;
-  owner?: Pick<Profile, "handle" | "full_name" | "city" | "avatar_url"> | null;
+  /** unique views (all time) — design v2 cards and "Ko'p ko'rilgan" sorting */
+  views?: number;
+  owner?: (Pick<Profile, "handle" | "full_name" | "city" | "avatar_url"> & { verified?: boolean; ready?: boolean }) | null;
 };
 export type WorkDetailDTO = WorkCardDTO & { versions: VersionDTO[] };
 
