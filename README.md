@@ -25,8 +25,8 @@ npm run dev           # http://localhost:3000
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase loyihasi → Settings → API
    - `LOCAL_SESSION_SECRET` — istalgan uzun tasodifiy satr (lokal sessiya cookie imzosi)
    - `DEMO_MODE=false`
-2. Supabase: SQL Editor'da `supabase/migrations/0001_init.sql` … `0005_events.sql` ni tartib bilan ishga tushiring
-   (0002 RLS kuchaytirish, 0003 tashkilot/takliflar, 0004 xabarlar/hamjamiyat, 0005 yarmarka, 0006 ko'rishlar).
+2. Supabase: SQL Editor'da `supabase/migrations/0001_init.sql` … `0007_grants.sql` ni tartib bilan ishga tushiring
+   (0002 RLS kuchaytirish, 0003 tashkilot/takliflar, 0004 xabarlar/hamjamiyat, 0005 yarmarka, 0006 ko'rishlar, 0007 API ruxsatlari).
    Auth → Providers: Email (magic link) va Google'ni yoqing; Redirect URL: `http://localhost:3000/auth/callback`.
 3. Embedding funksiyasi: `supabase functions deploy embed` (Supabase CLI).
 4. `npm run seed` — Studio + platforma seed (5 biznes, 6 taklif, 9 javob, tanlov, xonalar, yarmarka) Supabase'ga yoziladi.

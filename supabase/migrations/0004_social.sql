@@ -77,15 +77,22 @@ alter table poll_votes enable row level security;
 alter table notifications enable row level security;
 
 create policy follows_read on follows for select using (true);
+-- Membership check without RLS recursion (a policy on conversation_members must not query itself).
+create or replace function is_conversation_member(conv uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from conversation_members m where m.conversation_id = conv and m.user_id = auth.uid());
+$$;
+revoke all on function is_conversation_member(uuid) from public;
+grant execute on function is_conversation_member(uuid) to anon, authenticated;
 -- rooms are public to read; direct/offer chats only to members (membership is granted by the server)
 create policy conversations_read on conversations for select using (
-  kind = 'room' or exists (select 1 from conversation_members m where m.conversation_id = id and m.user_id = auth.uid())
+  kind = 'room' or is_conversation_member(id)
 );
 create policy conversation_members_read on conversation_members for select using (
-  user_id = auth.uid() or exists (select 1 from conversation_members m where m.conversation_id = conversation_members.conversation_id and m.user_id = auth.uid())
+  user_id = auth.uid() or is_conversation_member(conversation_id)
 );
 create policy messages_read on messages for select using (
-  exists (select 1 from conversation_members m where m.conversation_id = messages.conversation_id and m.user_id = auth.uid())
+  is_conversation_member(conversation_id)
 );
 create policy posts_read on posts for select using (true);
 create policy post_likes_read on post_likes for select using (true);

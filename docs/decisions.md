@@ -130,3 +130,10 @@ decision, why.
     (stable URL in both storage modes, no signed URL in `logo_url`). PDF portfolio uses `@react-pdf/renderer`
     with Helvetica; Uzbek ʻ/ʼ are normalised to ' because WinAnsi has no such glyphs. Onboarding works are
     published as public immediately (the page says so) so the profile and matching have data at once.
+36. **Supabase project "MF space" (2026-12-13).** Migrations applied through the Supabase connector. Two fixes found
+    on a real project: (a) 0004's `conversation_members` read policy queried its own table (Postgres "infinite
+    recursion" on client reads, which would break Realtime chat) → `is_conversation_member()` security-definer
+    helper; (b) projects created without "auto grant API access" get no table grants → 0007_grants.sql (clients
+    SELECT only, service role all; work_views server-only; function search_path pinned). The app accepts the
+    newer `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as the anon key. The `embed` Edge Function keeps verify_jwt,
+    so `SUPABASE_SERVICE_ROLE_KEY` must be the legacy service_role JWT (sb_secret_ keys are not JWTs).

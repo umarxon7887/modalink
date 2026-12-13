@@ -11,7 +11,7 @@ export async function embedText(text: string): Promise<number[] | null> {
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/embed`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${key}`, apikey: key, "Content-Type": "application/json" },
       body: JSON.stringify({ input: text }),
       signal: AbortSignal.timeout(15_000),
     });
