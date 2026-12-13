@@ -1,7 +1,6 @@
-import sharp from "sharp";
 import { ApiError, handle, requireOrgMember } from "@/lib/api";
 import { getRepo } from "@/lib/data";
-import { normaliseUpload } from "@/lib/images";
+import { coverSquare, normaliseUpload } from "@/lib/images";
 
 type Ctx = RouteContext<"/api/orgs/[id]/logo">;
 const path = (orgId: string) => `public/orgs/${orgId}/logo.png`;
@@ -26,7 +25,7 @@ export const POST = handle(async (req: Request, ctx: Ctx) => {
   const file = form.get("file");
   if (!(file instanceof Blob)) throw new ApiError("validation", "Rasm fayli topilmadi.");
   const png = await normaliseUpload(Buffer.from(await file.arrayBuffer()), { max: 1024 });
-  const square = await sharp(png).resize(256, 256, { fit: "cover" }).png().toBuffer();
+  const square = await coverSquare(png, 256);
   const repo = getRepo();
   await repo.putFile(path(id), square, "image/png");
   const org = await repo.updateOrg(id, { logo_url: `/api/orgs/${id}/logo?v=${Date.now()}` });

@@ -51,3 +51,8 @@ next-env.d.ts
 /.next-sb/
 /.data-seedcheck/
 /.next-pages/
+
+# Cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars*

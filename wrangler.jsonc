@@ -1,0 +1,20 @@
+// ModaLink API on Cloudflare Workers (docs/deploy-cloudflare.md). Secrets: `npx wrangler secret put NAME`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "modalink-api",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Cloudflare Images: upload resizing, logo crop, brush-mask overlay (lib/images.ts). sharp cannot run on Workers.
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true },
+  // Non-secret settings. Put API keys in secrets, not here.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://umarxon7887.github.io",
+    "DEMO_MODE": "false"
+  }
+}

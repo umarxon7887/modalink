@@ -10,7 +10,8 @@ One codebase, two build targets:
 | Target | Command | Output | Hosts |
 |---|---|---|---|
 | **pages** (frontend) | `npm run build:pages` | `out/` (static HTML/JS) | GitHub Pages, `https://<user>.github.io/modalink/` |
-| **server** (API + full app) | `npm run build && npm start` | Node server | any VPS / Docker / Render / Railway / Fly |
+| **api** (Cloudflare) | `npm run deploy:cf` (OpenNext) | Worker | Cloudflare Workers ([deploy-cloudflare.md](deploy-cloudflare.md)) |
+| **server** (full app, Node) | `npm run build && npm start` | Node server | local dev, e2e, any Node host |
 
 The static frontend calls the API through `NEXT_PUBLIC_API_URL`. When that variable is empty, it calls the same origin, so `next start` stays a complete app and the existing e2e suite keeps testing it.
 
@@ -64,7 +65,8 @@ The static frontend calls the API through `NEXT_PUBLIC_API_URL`. When that varia
 | `lib/data/local.ts`, `app/api/files/[...path]/route.ts` | UPDATE: signed file URLs |
 | `app/not-found.tsx` | UPDATE: SPA fallback script |
 | `app/api/health/route.ts` | CREATE |
-| `Dockerfile`, `.dockerignore`, `docs/deploy-api.md` | CREATE |
+| `open-next.config.ts`, `wrangler.jsonc`, `docs/deploy-cloudflare.md`, `.github/workflows/deploy-api.yml` | CREATE (Cloudflare Workers) |
+| `lib/images.ts` | UPDATE: sharp on Node, Cloudflare Images binding on Workers |
 | `.github/workflows/pages.yml` | CREATE |
 | client components calling `fetch("/api…")` | UPDATE: `apiFetch` |
 
@@ -75,7 +77,7 @@ The static frontend calls the API through `NEXT_PUBLIC_API_URL`. When that varia
 3. Page loaders, the page-data route and the client hooks; convert the pages one by one. Check: typecheck plus e2e.
 4. Dynamic placeholders and the 404 fallback. Check: run the static build, serve `out/` locally, and open a deep link.
 5. CORS, signed file URLs, health route. Check: a split smoke test (static on one port, API on another).
-6. Pages workflow, Dockerfile, docs.
+6. Pages workflow, Cloudflare Workers config (OpenNext), docs.
 7. Full validation.
 
 ## Validation

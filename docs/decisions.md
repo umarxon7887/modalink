@@ -149,4 +149,7 @@ decision, why.
     `route.ts` and `proxy.ts`. Dynamic routes are one `_` placeholder each, reached through the `404.html` redirect.
     Auth crosses origins as `Authorization: Bearer` (Supabase access token, or the HMAC local session). CORS is limited
     to `ALLOWED_ORIGINS`. Local-store file URLs are HMAC-signed with a 6 h TTL because `<img>` cannot send a header.
-    Design: docs/pages-split-plan.md; operations: docs/deploy-api.md.
+    The API runs on Cloudflare Workers through OpenNext (`npm run deploy:cf`). `sharp` cannot load there, so
+    `lib/images.ts` uses the Cloudflare Images binding on Workers and keeps sharp on Node. The portfolio PDF route
+    returns 501 on Workers; the frontend prints the page instead (`NEXT_PUBLIC_SERVER_PDF=0`). Workers require Supabase,
+    because there is no persistent disk. Design: docs/pages-split-plan.md; operations: docs/deploy-cloudflare.md.

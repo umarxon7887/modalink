@@ -1,4 +1,4 @@
-# Static frontend → GitHub Pages (docs/pages-split-plan.md). The API runs elsewhere (docs/deploy-api.md).
+# Static frontend → GitHub Pages (docs/pages-split-plan.md). The API runs on Cloudflare Workers (docs/deploy-cloudflare.md).
 # Settings → Pages → Source: "GitHub Actions". Settings → Secrets and variables → Actions → Variables:
 #   NEXT_PUBLIC_API_URL (required), NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY (optional).
 name: Deploy frontend to GitHub Pages
@@ -35,6 +35,8 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # API on Cloudflare Workers cannot render PDFs: "PDF portfolio" prints the page. Set to 1 for a Node API.
+          NEXT_PUBLIC_SERVER_PDF: ${{ vars.NEXT_PUBLIC_SERVER_PDF || '0' }}
           NEXT_TELEMETRY_DISABLED: 1
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3

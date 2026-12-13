@@ -33,6 +33,9 @@ export function FollowButton({ profileId, orgId, initial, signedIn }: { profileI
 }
 
 /** Personal link modalink.uz/{handle} + "PDF portfolio" (server-rendered PDF, spec §4.3; print CSS stays as a fallback). */
+/** NEXT_PUBLIC_SERVER_PDF=0: the API cannot render PDFs (Cloudflare Workers) — print the page instead. */
+const SERVER_PDF = process.env.NEXT_PUBLIC_SERVER_PDF !== "0";
+
 export function ShareAndPdf({ handle }: { handle: string }) {
   return (
     <div className="no-print flex flex-wrap items-center gap-2 text-footnote">
@@ -47,9 +50,16 @@ export function ShareAndPdf({ handle }: { handle: string }) {
       >
         <Link2 className="size-3.5" strokeWidth={1.75} aria-hidden /> modalink.uz/{handle}
       </button>
-      <a href={apiUrl(`/api/portfolio/${encodeURIComponent(handle)}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]">
-        <FileDown className="size-3.5" strokeWidth={1.75} aria-hidden /> PDF portfolio
-      </a>
+      {SERVER_PDF ? (
+        <a href={apiUrl(`/api/portfolio/${encodeURIComponent(handle)}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]">
+          <FileDown className="size-3.5" strokeWidth={1.75} aria-hidden /> PDF portfolio
+        </a>
+      ) : (
+        // API on Cloudflare Workers has no PDF renderer: the browser saves the print-styled profile as PDF
+        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]">
+          <FileDown className="size-3.5" strokeWidth={1.75} aria-hidden /> PDF portfolio
+        </button>
+      )}
     </div>
   );
 }

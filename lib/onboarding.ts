@@ -1,5 +1,4 @@
 import "server-only";
-import sharp from "sharp";
 import { analyzeWork } from "@/lib/ai/analyze-work";
 import { isDemoMode } from "@/lib/ai/config";
 import { embedText } from "@/lib/ai/embed";
@@ -8,15 +7,14 @@ import { ApiError } from "@/lib/api-error";
 import { getRepo } from "@/lib/data";
 import type { Profile } from "@/lib/data/types";
 import type { Look } from "@/lib/demo-art/garment";
-import { normaliseUpload } from "@/lib/images";
+import { dominantHex, normaliseUpload } from "@/lib/images";
 import { embeddingText } from "@/lib/search";
 import { makeSlug } from "@/lib/slug";
 import { computeStyleSummary } from "@/lib/style-summary";
 
 /** DEMO_MODE has no vision model: describe an upload by its dominant colour so tags still differ per work. */
 async function demoLookFor(png: Buffer, i: number): Promise<Look> {
-  const { dominant } = await sharp(png).stats();
-  const hex = `#${[dominant.r, dominant.g, dominant.b].map((x) => x.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+  const hex = await dominantHex(png);
   const garments: Look["garment"][] = ["dress", "blouse", "skirt"];
   return { garment: garments[i % 3], colors: [hex], pattern: "solid", sleeve: "short" };
 }

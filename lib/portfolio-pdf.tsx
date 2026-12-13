@@ -1,6 +1,6 @@
 import "server-only";
 import { Document, Image, Link, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
-import sharp from "sharp";
+import { shrinkJpeg } from "@/lib/images";
 import { formatUzs } from "@/lib/brief-parse";
 import { getRepo } from "@/lib/data";
 import type { Profile, Work } from "@/lib/data/types";
@@ -31,7 +31,7 @@ async function coverJpeg(work: Work): Promise<Buffer | null> {
   const v = vid ? await repo.getVersion(vid) : null;
   const file = v ? await repo.readFile(v.image_path) : null;
   if (!file) return null;
-  return sharp(file.bytes).resize(700, 700, { fit: "inside" }).flatten({ background: "#ffffff" }).jpeg({ quality: 82 }).toBuffer();
+  return shrinkJpeg(file.bytes, 700);
 }
 
 /** Spec §4.3 "PDF portfolio", rendered on the server: profile summary, services, then the published works. */

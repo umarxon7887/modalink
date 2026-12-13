@@ -13,7 +13,10 @@
     "demo-assets": "tsx scripts/make-demo-assets.mts",
     "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.mts",
     "check:keys": "node scripts/check-keys.mjs",
-    "build:pages": "BUILD_TARGET=pages NEXT_PUBLIC_STATIC_EXPORT=1 NEXT_DIST_DIR=out next build"
+    "build:pages": "BUILD_TARGET=pages NEXT_PUBLIC_STATIC_EXPORT=1 NEXT_DIST_DIR=out next build",
+    "build:cf": "opennextjs-cloudflare build",
+    "preview:cf": "opennextjs-cloudflare build && wrangler dev",
+    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -44,6 +47,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@opennextjs/cloudflare": "^1.21.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
@@ -54,6 +58,7 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   }
 }
