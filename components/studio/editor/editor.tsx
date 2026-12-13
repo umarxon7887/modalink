@@ -1,11 +1,14 @@
 "use client";
 import { siteUrl } from "@/lib/api-client";
-import { Columns2 } from "lucide-react";
+import { Check, Columns2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useAppRouter } from "@/components/page-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useHeaderUser } from "@/components/layout/header";
 import { SegmentedControl } from "@/components/ui/misc";
+import { ProgressBar, Spark } from "@/components/ui/ml";
+import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
 import type { GarmentType } from "@/lib/demo-art/garment";
 import type { VersionDTO, WorkDetailDTO } from "@/lib/data/types";
@@ -46,7 +49,8 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
   const [bgUrl, setBgUrl] = useState<string | null>(sketch?.image_url ?? null);
   const [publishOpen, setPublishOpen] = useState(false);
   const centerRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(480);
+  const [size, setSize] = useState(420);
+  const credits = useHeaderUser()?.creditsLeft ?? 20;
 
   // ---------- init from work + ?tool= (once per work; router.refresh() must not reset UI state) ----------
   const [boot] = useState(() => ({
@@ -68,7 +72,7 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect;
-      setSize(Math.max(240, Math.floor(Math.min((width - 16) / 2, height - 40))));
+      setSize(Math.max(240, Math.min(520, Math.floor(Math.min((width - 16) / 2, Math.max(height, 420))))));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -249,45 +253,85 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
     void setCurrent(v);
   };
 
-  return (
-    <div className="mx-auto flex h-[calc(100dvh-57px)] w-full max-w-[1600px] flex-col gap-3 p-3 md:p-4">
-      <TopBar title={title} onTitle={setTitle} status={work.status} onShare={onShare} onPublish={() => setPublishOpen(true)} canPublish={!!result} />
+  const stepState = (i: number) => {
+    const reached = [!!sketch || s.strokes.length > 0, !!result, work.versions.some((v) => v.kind === "variant"), work.status === "published"];
+    const active = reached.indexOf(false);
+    return reached[i] ? "done" : i === (active === -1 ? 3 : active) ? "active" : "todo";
+  };
+  const STEPS = [
+    { t: "Eskiz", d: sketch ? "Yuklandi" : "Yuklang yoki chizing", on: () => undefined },
+    { t: "AI render", d: "Eskizni realga aylantirish", on: () => void onRender() },
+    { t: "Variantlar", d: "Rang va uslub", on: () => s.set({ tab: "variants" }) },
+    { t: "Nashr", d: "Portfolio yoki katalog", on: () => result && setPublishOpen(true) },
+  ];
 
-      <div className="flex min-h-0 flex-1 gap-3">
+  return (
+    <div className="page-rise flex min-h-[calc(100dvh-110px)] w-full flex-col gap-4">
+      <TopBar title={title} onTitle={setTitle} status={work.status} onShare={onShare} onPublish={() => setPublishOpen(true)} canPublish={!!result} saving={s.sketchDirty} />
+
+      <ol className="ml-card grid grid-cols-2 gap-2 p-2.5 lg:grid-cols-4" aria-label="Bosqichlar">
+        {STEPS.map((st, i) => {
+          const state = stepState(i);
+          return (
+            <li key={st.t}>
+              <button
+                type="button"
+                onClick={st.on}
+                aria-current={state === "active" ? "step" : undefined}
+                className={cn("flex w-full items-center gap-3 rounded-[12px] px-3.5 py-2.5 text-left transition-colors", state === "active" ? "border border-violet-line bg-violet-soft" : "border border-transparent hover:bg-ivory")}
+              >
+                <span
+                  className={cn(
+                    "grid size-8 shrink-0 place-items-center rounded-full",
+                    state === "done" ? "bg-violet text-white" : state === "active" ? "bg-violet text-white" : "bg-ivory-2 text-grey-1",
+                  )}
+                >
+                  {state === "done" ? <Check className="size-4" strokeWidth={2.4} aria-hidden /> : i === 1 ? <Spark className="size-4" /> : <span className="text-[13px] font-bold">{i + 1}</span>}
+                </span>
+                <span className="min-w-0">
+                  <b className={cn("block text-[13.5px]", state === "active" && "text-violet-2")}>{st.t}</b>
+                  <span className="block truncate text-[12px] text-grey-1">{st.d}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="flex min-h-0 flex-1 gap-4">
         <Toolbar onUpload={onUpload} hasResult={!!result} onUndoAi={onUndoAi} canUndoAi={canUndoAi} />
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div ref={centerRef} className="flex min-h-0 flex-1 items-start justify-center gap-4">
-            <section aria-label="Eskiz" className="flex flex-col gap-2">
-              <div className="flex h-8 items-center justify-between">
-                <h2 className="text-headline">Eskiz</h2>
-                {s.sketchDirty && <span className="text-footnote text-muted">Saqlanmoqda…</span>}
-              </div>
-              <div className="overflow-hidden rounded-[14px] bg-surface shadow-card" style={{ width: size, height: size }} data-testid="sketch-panel">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <div ref={centerRef} className="flex min-h-[420px] flex-1 items-start justify-center gap-4">
+            <section aria-label="Eskiz" className="relative">
+              <h2 className="sr-only">Eskiz</h2>
+              <div className="relative overflow-hidden rounded-card border border-line bg-white" style={{ width: size, height: size }} data-testid="sketch-panel">
                 <SketchCanvas backgroundUrl={bgUrl} size={size} />
+                <span className="pointer-events-none absolute left-3 top-3 inline-flex h-[26px] items-center gap-1.5 rounded-pill bg-white/95 px-2.5 text-[12px] font-bold shadow-card">
+                  ✎ Eskiz{s.sketchDirty ? " · saqlanmoqda…" : ""}
+                </span>
               </div>
             </section>
-            <section aria-label="Render" className="flex flex-col gap-2">
-              <div className="flex h-8 items-center justify-between">
-                <h2 className="text-headline">Render</h2>
-                {result && sketch && (
-                  <Button
-                    size="sm"
-                    variant={s.compare ? "ai-plain" : "plain"}
-                    onClick={() => s.set({ compare: !s.compare, tool: s.tool === "brush" ? "pen" : s.tool })}
-                    aria-pressed={s.compare}
-                  >
-                    <Columns2 className="size-4" strokeWidth={1.75} aria-hidden /> Oldin / keyin
-                  </Button>
-                )}
-              </div>
+            <section aria-label="Render" className="relative">
+              <h2 className="sr-only">Render</h2>
               <RenderPanel result={result} sketch={sketch} label={result ? aiIndex.get(result.id) ?? null : null} size={size} />
+              {result && sketch && (
+                <Button
+                  size="sm"
+                  variant={s.compare ? "ai-plain" : "secondary"}
+                  onClick={() => s.set({ compare: !s.compare, tool: s.tool === "brush" ? "pen" : s.tool })}
+                  aria-pressed={s.compare}
+                  className="absolute bottom-3 right-3 z-20"
+                >
+                  <Columns2 className="size-4" strokeWidth={1.75} aria-hidden /> Oldin / keyin
+                </Button>
+              )}
             </section>
           </div>
           <PromptBar onRender={onRender} onEdit={onEdit} hasResult={!!result} />
         </div>
 
-        <aside aria-label="Yon panel" className="material flex w-[340px] shrink-0 flex-col gap-3 overflow-hidden rounded-card p-3 shadow-card">
+        <aside aria-label="Yon panel" className="ml-card flex w-[330px] shrink-0 flex-col gap-3 overflow-hidden p-4">
           <SegmentedControl label="Yon panel bo'limlari" value={s.tab} onChange={(t) => s.set({ tab: t })} options={TABS} />
           <div className="min-h-0 flex-1 overflow-y-auto pr-0.5" role="tabpanel">
             {s.tab === "variants" && (
@@ -296,6 +340,13 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
             {s.tab === "advisor" && <AdvisorTab work={work} result={result} run={run} update={update} />}
             {s.tab === "history" && <HistoryTab versions={work.versions} currentId={current?.id ?? null} aiIndex={aiIndex} onPick={pickHistory} />}
             {s.tab === "tags" && <TagsTab work={work} update={update} />}
+          </div>
+          <div className="border-t border-line pt-3">
+            <p className="flex justify-between text-[12.5px] text-grey-1">
+              <span>Bugungi bepul AI renderlar</span>
+              <b className="text-ink">{credits} / 20</b>
+            </p>
+            <ProgressBar value={(credits / 20) * 100} className="mt-1.5" label="Bepul renderlar" />
           </div>
         </aside>
       </div>

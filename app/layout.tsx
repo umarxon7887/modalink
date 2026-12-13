@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="uz" className={`h-full ${manrope.variable} ${playfair.variable}`}>
+    <html lang="uz" suppressHydrationWarning className={`h-full ${manrope.variable} ${playfair.variable}`}>
       <body className="min-h-full">
         <Providers>
           <AppShell>{children}</AppShell>

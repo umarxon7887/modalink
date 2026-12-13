@@ -14,7 +14,7 @@ export function Toolbar({ onUpload, hasResult, onUndoAi, canUndoAi }: { onUpload
   const [tplOpen, setTplOpen] = useState(false);
 
   return (
-    <nav aria-label="Asboblar" className="material relative flex w-14 shrink-0 flex-col items-center gap-1 rounded-card p-2 shadow-card">
+    <nav aria-label="Asboblar" className="ml-card relative flex w-14 shrink-0 flex-col items-center gap-1 self-start p-2">
       <input
         ref={fileRef}
         type="file"

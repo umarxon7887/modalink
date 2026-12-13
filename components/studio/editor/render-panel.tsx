@@ -41,7 +41,7 @@ export function RenderPanel({ result, sketch, label, size }: { result: VersionDT
   const { busy, compare, tool } = useEditor();
   const showBusy = busy && busy.task !== "analyze";
   return (
-    <div className="relative overflow-hidden rounded-[14px] bg-canvas" style={{ width: size, height: size }} data-testid="render-panel">
+    <div className="relative overflow-hidden rounded-card border border-line bg-ivory-2" style={{ width: size, height: size }} data-testid="render-panel">
       {result ? (
         compare && sketch && tool !== "brush" ? (
           <ReactCompareSlider
@@ -60,18 +60,20 @@ export function RenderPanel({ result, sketch, label, size }: { result: VersionDT
       ) : (
         !showBusy && (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-8 text-center">
-            <Sparkles className="size-8 text-ai" strokeWidth={1.5} aria-hidden />
-            <p className="text-headline">Render tugmasini bosing</p>
+            <span className="grid size-14 place-items-center rounded-full bg-white text-violet shadow-card">
+              <Sparkles className="size-7" strokeWidth={1.5} aria-hidden />
+            </span>
+            <p className="serif text-[22px]">Render tugmasini bosing</p>
             <p className="text-subhead text-muted">Chapda eskiz yuklang yoki chizing, pastda qisqa tavsif yozing.</p>
           </div>
         )
       )}
       {result && label && (
-        <div className="pointer-events-none absolute left-3 top-3 z-10">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex gap-1.5">
           <AiLabel n={label} />
         </div>
       )}
-      {result && <div className="pointer-events-none absolute inset-0 rounded-[14px] ring-2 ring-inset ring-ai/40" aria-hidden />}
+      {result && <div className="pointer-events-none absolute inset-0 rounded-[14px] ring-2 ring-inset ring-violet/30 rounded-card" aria-hidden />}
       {showBusy && <Staged task={busy.task} />}
     </div>
   );
