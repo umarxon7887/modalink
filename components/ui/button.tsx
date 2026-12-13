@@ -45,9 +45,9 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       title={label}
       aria-pressed={active ?? undefined}
       className={cn(
-        "pressable inline-flex size-10 items-center justify-center rounded-button text-ink hover:bg-black/[0.05] disabled:opacity-40",
-        active && tone === "default" && "bg-ink text-white hover:bg-ink",
-        active && tone === "ai" && "bg-ai text-white hover:bg-ai",
+        "pressable inline-flex size-10 items-center justify-center rounded-button text-ink hover:bg-ivory-2 disabled:opacity-40",
+        active && tone === "default" && "bg-obsidian text-white hover:bg-obsidian",
+        active && tone === "ai" && "bg-violet text-white hover:bg-violet",
         className,
       )}
       {...props}

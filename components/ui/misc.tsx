@@ -1,26 +1,26 @@
 "use client";
 import * as SliderPrimitive from "@radix-ui/react-slider";
-import { Sparkles } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { Face, Spark } from "./ml";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-card bg-surface shadow-card", className)} {...props} />;
+  return <div className={cn("rounded-card border border-line bg-surface", className)} {...props} />;
 }
 
 type BadgeTone = "draft" | "published" | "ready" | "ai" | "neutral";
 export function Badge({ tone = "neutral", className, children }: { tone?: BadgeTone; className?: string; children: React.ReactNode }) {
   const tones: Record<BadgeTone, string> = {
-    draft: "border border-separator bg-surface/60 text-ink",
-    published: "bg-black/[0.06] text-ink",
-    ready: "bg-success-soft text-success-text",
-    ai: "bg-ai-soft text-ai",
-    neutral: "bg-black/[0.06] text-ink",
+    draft: "bg-terracotta-soft text-terracotta-2",
+    published: "bg-sage-soft text-sage-2",
+    ready: "bg-sage-soft text-sage-2",
+    ai: "bg-violet-soft text-violet-2",
+    neutral: "bg-ivory-2 text-grey-1",
   };
   return (
-    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-footnote font-medium", tones[tone], className)}>
-      {tone === "ready" && <span className="size-2 rounded-full bg-success" aria-hidden />}
-      {tone === "ai" && <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden />}
+    <span className={cn("inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 text-[12px] font-semibold", tones[tone], className)}>
+      {tone === "ready" && <span className="ready-dot size-[7px] rounded-full bg-sage" aria-hidden />}
+      {tone === "ai" && <Spark className="size-3" />}
       {children}
     </span>
   );
@@ -29,8 +29,8 @@ export function Badge({ tone = "neutral", className, children }: { tone?: BadgeT
 /** Purple "AI · 3-variant" label on AI results (spec §8). */
 export function AiLabel({ n, kind = "variant", compact, className }: { n: number; kind?: string; compact?: boolean; className?: string }) {
   return (
-    <span className={cn("inline-flex h-6 items-center gap-1 rounded-full bg-ai px-2.5 text-footnote font-semibold text-white shadow-sm", className)}>
-      <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden />
+    <span className={cn("inline-flex h-[26px] items-center gap-1.5 rounded-pill bg-violet-soft px-2.5 text-[12px] font-bold text-violet-2", className)}>
+      <Spark className="size-3" />
       {compact ? `AI · ${n}` : `AI · ${n}-${kind}`}
     </span>
   );
@@ -48,10 +48,11 @@ export function Chip({
       type="button"
       aria-pressed={selected}
       className={cn(
-        "pressable inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-footnote font-medium",
-        !selected && "border-separator bg-surface text-ink hover:bg-bg",
-        selected && tone === "default" && "border-ink bg-ink text-white",
-        selected && tone === "ai" && "border-ai bg-ai text-white",
+        "pressable inline-flex h-[30px] items-center gap-1.5 rounded-pill border px-3 text-[12.5px] font-semibold",
+        !selected && tone === "default" && "border-line bg-white text-ink hover:border-line-2 hover:bg-ivory",
+        !selected && tone === "ai" && "border-transparent bg-violet-soft text-violet-2 hover:border-violet-line",
+        selected && tone === "default" && "border-obsidian bg-obsidian text-white",
+        selected && tone === "ai" && "border-violet bg-violet text-white",
         className,
       )}
       {...props}
@@ -62,24 +63,11 @@ export function Chip({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("skeleton rounded-[12px]", className)} aria-hidden />;
+  return <div className={cn("skeleton rounded-[14px]", className)} aria-hidden />;
 }
 
 export function Avatar({ name, src, size = 32 }: { name: string; src?: string | null; size?: number }) {
-  const initials = name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={name} width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size }} />
-  ) : (
-    <span
-      aria-label={name}
-      role="img"
-      className="inline-flex items-center justify-center rounded-full bg-ink/85 font-semibold text-white"
-      style={{ width: size, height: size, fontSize: Math.max(13, size * 0.38) }}
-    >
-      {initials}
-    </span>
-  );
+  return <Face name={name} src={src} size={size} />;
 }
 
 export function Slider({
@@ -109,10 +97,10 @@ export function Slider({
       onValueChange={(v) => onChange(v[0] ?? value)}
       aria-label={label}
     >
-      <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-separator">
-        <SliderPrimitive.Range className="absolute h-full rounded-full bg-ink" />
+      <SliderPrimitive.Track className="relative h-1 grow rounded-full bg-ivory-2">
+        <SliderPrimitive.Range className="absolute h-full rounded-full bg-violet" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb aria-label={label} className="block size-5 rounded-full border border-separator bg-surface shadow-card" />
+      <SliderPrimitive.Thumb aria-label={label} className="block size-5 rounded-full border border-line bg-white shadow-card" />
     </SliderPrimitive.Root>
   );
 }
@@ -132,7 +120,7 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={cn("flex rounded-[10px] bg-black/[0.06] p-0.5", className)}>
+    <div role="tablist" aria-label={label} className={cn("flex gap-0.5 rounded-button bg-ivory-2 p-1", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -141,8 +129,8 @@ export function SegmentedControl<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "pressable h-8 flex-1 whitespace-nowrap rounded-[8px] px-2 text-footnote font-medium text-ink",
-            value === o.value ? "bg-surface shadow-sm" : "hover:bg-black/[0.04]",
+            "pressable h-8 flex-1 whitespace-nowrap rounded-[9px] px-2 text-[13px] font-semibold",
+            value === o.value ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-grey-1 hover:text-ink",
           )}
         >
           {o.label}
@@ -156,7 +144,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "h-10 w-full rounded-input border border-border-input/60 bg-surface px-3 text-subhead text-ink placeholder:text-muted focus:border-primary focus:outline-none",
+        "h-11 w-full rounded-input border border-line bg-white px-3 text-subhead text-ink placeholder:text-grey-2 transition-[border-color,box-shadow] hover:border-line-2 focus:border-violet-line focus:shadow-[0_0_0_4px_var(--color-violet-soft)] focus:outline-none",
         className,
       )}
       {...props}
@@ -168,7 +156,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        "w-full rounded-input border border-border-input/60 bg-surface px-3 py-2 text-subhead text-ink placeholder:text-muted focus:border-primary focus:outline-none",
+        "w-full rounded-input border border-line bg-white px-3 py-2 text-subhead text-ink placeholder:text-grey-2 transition-[border-color,box-shadow] hover:border-line-2 focus:border-violet-line focus:shadow-[0_0_0_4px_var(--color-violet-soft)] focus:outline-none",
         className,
       )}
       {...props}
@@ -177,5 +165,5 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
 }
 
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("mb-1.5 block text-footnote font-medium text-muted", className)} {...props} />;
+  return <label className={cn("mb-1.5 block text-[13px] font-semibold text-grey-1", className)} {...props} />;
 }

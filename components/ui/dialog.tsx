@@ -22,20 +22,20 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px]" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-obsidian/40 backdrop-blur-[3px]" />
       <DialogPrimitive.Content asChild aria-describedby={description ? undefined : undefined}>
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 400, damping: 32 }}
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card bg-surface p-6 shadow-pop focus:outline-none",
+            "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[22px] border border-line bg-white p-6 shadow-pop focus:outline-none",
             className,
           )}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <DialogPrimitive.Title className="text-title2">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="serif text-[24px] leading-tight">{title}</DialogPrimitive.Title>
               {description ? (
                 <DialogPrimitive.Description className="mt-1 text-subhead text-muted">{description}</DialogPrimitive.Description>
               ) : (

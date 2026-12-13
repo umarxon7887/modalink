@@ -1,82 +1,174 @@
 @import "tailwindcss";
 
-/* Design tokens: spec §8 / docs/design/tokens.json. Components use these classes only. */
+/*
+ * Design v2 tokens (docs/design-v2/DESIGN-V2.md §1). Obsidian / Ivory / AI Violet / Terracotta / Sage,
+ * Playfair Display (headings) + Manrope (UI). The legacy token names (bg, surface, primary, ai, muted…)
+ * are kept as aliases of the new palette so every older screen follows the new look.
+ */
 @theme {
-  --color-bg: #f5f5f7;
+  --color-obsidian: #171717;
+  --color-obsidian-2: #232323;
+  --color-ivory: #f7f5f0;
+  --color-ivory-2: #efebe3;
+  --color-white: #ffffff;
+  --color-violet: #7654c4;
+  --color-violet-2: #5e41a8;
+  --color-violet-soft: #eee8fa;
+  --color-violet-line: #dcd0f4;
+  --color-terracotta: #b76e50;
+  --color-terracotta-2: #8e4f35;
+  --color-terracotta-soft: #f6e9e2;
+  --color-sage: #527763;
+  --color-sage-2: #3b5e4b;
+  --color-sage-soft: #e5eee8;
+  --color-ink: #171717;
+  --color-grey-1: #5f5b55;
+  --color-grey-2: #8a857d;
+  --color-line: #e6e1d8;
+  --color-line-2: #dad3c7;
+
+  /* legacy aliases */
+  --color-bg: var(--color-ivory);
   --color-surface: #ffffff;
-  --color-ink: #1d1d1f;            /* token: text */
-  --color-muted: #6e6e73;          /* token: text-secondary */
-  --color-separator: #d2d2d7;
-  --color-border-input: #86868b;
-  --color-primary: #0071e3;
-  --color-primary-hover: #0064cc; /* darker on hover keeps white text ≥ 4.5:1 */
-  --color-primary-text: #0066cc;
-  --color-ai: #7d3fc9;
-  --color-ai-soft: #f2ecfa;
-  --color-success: #34c759;
-  --color-success-text: #1e7a34;
-  --color-success-soft: #e8f8ec;
-  --color-danger: #ff3b30;
-  --color-danger-text: #d70015;
-  --color-canvas: #f2f2f2;
+  --color-muted: var(--color-grey-1);
+  --color-separator: var(--color-line);
+  --color-border-input: #b9b2a6;
+  --color-primary: var(--color-violet);
+  --color-primary-hover: var(--color-violet-2);
+  --color-primary-text: var(--color-violet-2);
+  --color-ai: var(--color-violet);
+  --color-ai-soft: var(--color-violet-soft);
+  --color-success: var(--color-sage);
+  --color-success-text: var(--color-sage-2);
+  --color-success-soft: var(--color-sage-soft);
+  --color-danger: #c2412d;
+  --color-danger-text: #a3301e;
+  --color-canvas: var(--color-ivory-2);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
 
-  --text-large-title: 34px; --text-large-title--line-height: 41px; --text-large-title--font-weight: 700;
-  --text-title: 28px; --text-title--line-height: 34px; --text-title--font-weight: 600;
-  --text-title2: 22px; --text-title2--line-height: 28px; --text-title2--font-weight: 600;
-  --text-headline: 17px; --text-headline--line-height: 22px; --text-headline--font-weight: 600;
-  --text-body: 17px; --text-body--line-height: 22px;
-  --text-callout: 16px; --text-callout--line-height: 21px;
-  --text-subhead: 15px; --text-subhead--line-height: 20px;
+  --text-display: 46px; --text-display--line-height: 1.08; --text-display--font-weight: 600;
+  --text-large-title: 38px; --text-large-title--line-height: 1.12; --text-large-title--font-weight: 600;
+  --text-title: 28px; --text-title--line-height: 1.2; --text-title--font-weight: 600;
+  --text-title2: 22px; --text-title2--line-height: 1.25; --text-title2--font-weight: 600;
+  --text-headline: 16px; --text-headline--line-height: 22px; --text-headline--font-weight: 700;
+  --text-body: 15px; --text-body--line-height: 23px;
+  --text-callout: 15px; --text-callout--line-height: 21px;
+  --text-subhead: 14px; --text-subhead--line-height: 20px;
   --text-footnote: 13px; --text-footnote--line-height: 18px;
+  --text-caption: 12px; --text-caption--line-height: 16px;
 
   --radius-card: 18px;
   --radius-button: 12px;
-  --radius-input: 10px;
+  --radius-input: 12px;
+  --radius-pill: 20px;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06);
-  --shadow-pop: 0 12px 40px rgba(0, 0, 0, 0.14);
+  /* "no heavy shadows": the card shadow is a 1px line ring, the pop shadow a soft lift */
+  --shadow-card: 0 0 0 1px var(--color-line), 0 1px 2px rgb(23 23 23 / 0.03);
+  --shadow-lift: 0 0 0 1px var(--color-line-2), 0 14px 34px -14px rgb(23 23 23 / 0.22);
+  --shadow-pop: 0 0 0 1px var(--color-line), 0 20px 44px -16px rgb(23 23 23 / 0.28);
 
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
-  @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-  }
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --animate-shimmer: shimmer 1.2s linear infinite;
+  --animate-rise: rise 0.6s var(--ease-out-soft) both;
+  --animate-spin-slow: spin 8s linear infinite;
+  --animate-spin-slower: spin 14s linear infinite;
+  --animate-pulse-ready: pulse-ready 2s infinite;
+
+  @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes kb { from { transform: scale(1.08); } to { transform: scale(1); } }
+  @keyframes pulse-ready { 0% { box-shadow: 0 0 0 0 rgb(82 119 99 / 0.5); } 70% { box-shadow: 0 0 0 8px rgb(82 119 99 / 0); } 100% { box-shadow: 0 0 0 0 rgb(82 119 99 / 0); } }
+  @keyframes grow { from { width: 0; } }
+  @keyframes marq { to { transform: translateX(-50%); } }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(118 84 196 / 0); } 50% { box-shadow: 0 0 0 6px rgb(118 84 196 / 0.1); } }
 }
 
-html { background: var(--color-bg); color: var(--color-ink); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 20px; }
+html { background: var(--color-ivory); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.45; }
 
-/* AI waiting shimmer */
+/* Headings: Playfair for h1/h2 (prototype rule), Manrope bold for h3+ */
+h1, h2, .serif { font-family: var(--font-serif); font-weight: 600; letter-spacing: -0.015em; }
+h1 em, h2 em, .serif em, .accent { font-style: italic; color: var(--color-violet); font-weight: 500; }
+.on-dark h1 em, .on-dark h2 em, .on-dark .accent { color: #b9a6ec; }
+.eyebrow { font-size: 11.5px; letter-spacing: 0.16em; font-weight: 700; color: var(--color-grey-2); text-transform: uppercase; }
+.sans { font-family: var(--font-sans); letter-spacing: 0; }
+
+/* ---------- surfaces ---------- */
+.ml-card { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+.aibox { position: relative; overflow: hidden; background: linear-gradient(135deg, #f1ecfb 0%, var(--color-violet-soft) 60%, #e9e1f8 100%); border: 1px solid var(--color-violet-line); border-radius: 16px; }
+.aibox::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%); background-size: 400px 100%; background-repeat: no-repeat; animation: shimmer 3.2s 1s ease-in-out infinite; opacity: 0.6; }
+.aibox > * { position: relative; z-index: 1; }
+
+/* ---------- motion layer (prototype ml.css "motion") ---------- */
+.rise { animation: var(--animate-rise); }
+.stagger > * { animation: var(--animate-rise); }
+.stagger > *:nth-child(2) { animation-delay: 0.05s; } .stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.stagger > *:nth-child(4) { animation-delay: 0.15s; } .stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.stagger > *:nth-child(6) { animation-delay: 0.25s; } .stagger > *:nth-child(n + 7) { animation-delay: 0.3s; }
+.page-rise > * { animation: var(--animate-rise); }
+.page-rise > *:nth-child(2) { animation-delay: 0.06s; } .page-rise > *:nth-child(3) { animation-delay: 0.12s; }
+.page-rise > *:nth-child(4) { animation-delay: 0.18s; } .page-rise > *:nth-child(5) { animation-delay: 0.24s; }
+.page-rise > *:nth-child(6) { animation-delay: 0.3s; } .page-rise > *:nth-child(n + 7) { animation-delay: 0.36s; }
+
+.lift { transition: transform 0.35s var(--ease-out-soft), box-shadow 0.35s, border-color 0.35s; }
+.lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--color-line-2); }
+.zoom-img img { transition: transform 0.9s var(--ease-out-soft), filter 0.4s; }
+.lift:hover .zoom-img img, .zoom-img:hover img, .group:hover .zoom-img img { transform: scale(1.045); }
+.kb img, img.kb { animation: kb 9s ease-out both; }
+.spark-spin { animation: var(--animate-spin-slow); }
+.logo-spin { animation: var(--animate-spin-slower); }
+.ready-dot { animation: var(--animate-pulse-ready); }
+.bar-grow { animation: grow 1.4s var(--ease-out-soft) both; }
+.glow { animation: glow 2.4s ease-in-out infinite; }
+.marq { overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.marq > div { display: inline-flex; gap: 8px; animation: marq 30s linear infinite; }
+.typing::after { content: "|"; color: var(--color-violet); animation: blink 1s steps(1) infinite; margin-left: 1px; }
+
+.btn-violet { background-image: linear-gradient(135deg, #8466d3, #6a4bbb); background-size: 200% 200%; transition: background-position 0.5s, transform 0.15s, box-shadow 0.25s, filter 0.2s; }
+.btn-violet:hover:not(:disabled) { background-position: 100% 0; box-shadow: 0 10px 24px -8px rgb(118 84 196 / 0.6); }
+.btn-lift { transition: transform 0.15s, box-shadow 0.25s, background-color 0.25s, border-color 0.2s, color 0.2s; }
+.btn-lift:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 18px -8px rgb(23 23 23 / 0.35); }
+.btn-lift:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+
+/* AI waiting shimmer + skeleton */
 .ai-shimmer {
-  background: linear-gradient(90deg, var(--color-ai-soft) 0%, #e6dbf6 50%, var(--color-ai-soft) 100%);
-  background-size: 200% 100%;
+  background: linear-gradient(90deg, var(--color-violet-soft) 0, #e3d9f6 50%, var(--color-violet-soft) 100%);
+  background-size: 400px 100%;
   animation: var(--animate-shimmer);
 }
 .skeleton {
-  background: linear-gradient(90deg, #ececf0 0%, #f6f6f8 50%, #ececf0 100%);
-  background-size: 200% 100%;
+  background: linear-gradient(90deg, #efebe3 0, #f7f4ee 50%, #efebe3 100%);
+  background-size: 400px 100%;
   animation: var(--animate-shimmer);
 }
 /* Material: translucent panel */
-.material { background: rgb(255 255 255 / 0.78); backdrop-filter: saturate(180%) blur(20px); }
+.material { background: rgb(255 255 255 / 0.82); backdrop-filter: saturate(160%) blur(18px); }
 
-/* Press feedback (spec §8): scale(0.97) 100ms */
-.pressable { transition: transform 100ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
+/* Press feedback */
+.pressable { transition: transform 100ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, border-color 150ms ease; }
 .pressable:active:not(:disabled) { transform: scale(0.97); }
 
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary) 60%, transparent); outline-offset: 2px; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-violet) 55%, transparent); outline-offset: 2px; }
+
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .pressable:active:not(:disabled) { transform: none; }
 }
+/* screenshots: freeze motion (html.shot) */
+html.shot *, html.shot *::before, html.shot *::after { animation: none !important; transition: none !important; }
 
 /* PDF portfolio (spec §4.3): browser print → "Save as PDF" */
 @media print {
-  header.material, .no-print, nav[aria-label="Asosiy navigatsiya"] { display: none !important; }
-  html, body { background: var(--color-surface); }
+  .no-print, [data-shell="sidebar"], [data-shell="topbar"], [data-shell="tabbar"] { display: none !important; }
+  html, body { background: #fff; }
   .shadow-card, .shadow-pop { box-shadow: none !important; }
   a { text-decoration: none; color: inherit; }
   @page { margin: 14mm; }

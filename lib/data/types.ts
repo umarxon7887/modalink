@@ -215,7 +215,16 @@ export interface Conversation {
   title_uz: string | null;
   description_uz: string | null;
   offer_id: string | null;
-  pinned: { work_ids?: string[]; palette?: string[]; rules_uz?: string[] } | null;
+  pinned: {
+    work_ids?: string[];
+    palette?: string[];
+    rules_uz?: string[];
+    /** design v2 idea room: moodboard images (/media/… or file paths), tags, about text and project tasks */
+    moodboard?: string[];
+    tags?: string[];
+    about_uz?: string;
+    tasks?: { title_uz: string; due: string; done: boolean }[];
+  } | null;
   created_by: string | null;
   created_at: string;
   last_message_at: string | null;
@@ -297,7 +306,7 @@ export interface FairEvent {
   ends_at: string | null;
   venue_uz: string | null;
   registration_open: boolean;
-  program: { time: string; title_uz: string }[] | null;
+  program: { time: string; title_uz: string; place_uz?: string }[] | null;
 }
 
 export interface EventParticipant {

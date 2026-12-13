@@ -11,13 +11,14 @@
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "demo-assets": "tsx scripts/make-demo-assets.mts",
-    "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.mts",
+    "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed-v2.mts",
     "check:keys": "node scripts/check-keys.mjs",
     "build:pages": "BUILD_TARGET=pages NEXT_PUBLIC_STATIC_EXPORT=1 NEXT_DIST_DIR=out next build",
     "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare build && wrangler dev",
     "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "media": "tsx scripts/optimize-media.mts"
+    "media": "tsx scripts/optimize-media.mts",
+    "seed:legacy": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
