@@ -57,3 +57,8 @@ next-env.d.ts
 /.wrangler/
 .dev.vars*
 /.data-v2/
+
+# design v2 source images (optimized copies live in public/media)
+/modalink-rasmlar/
+/modalink-rasmlar-1-bosqich/
+/modalink-rasmlar*.zip
