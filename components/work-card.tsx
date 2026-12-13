@@ -121,20 +121,20 @@ export function WorkCard({ work, href }: { work: WorkCardDTO; href: string }) {
     <Link href={href} className="ml-card lift group block overflow-hidden">
       <div className="zoom-img relative aspect-[4/3]">
         {work.cover_url ? (
-          <Media src={work.cover_url} alt={work.title} className="absolute inset-0" sizes="(max-width: 768px) 50vw, 25vw" />
+          <Media src={work.cover_url} alt={work.title} className="absolute inset-0" sizes="(max-width: 768px) 50vw, 25vw" position="center 25%" />
         ) : (
           <div className="flex h-full items-center justify-center bg-ivory-2 text-[13px] text-grey-1">Eskiz yo&apos;q</div>
         )}
+        <Badge tone={work.status === "published" ? "published" : "draft"} className="absolute left-2.5 top-2.5 shadow-card">
+          {work.status === "published" ? "Nashr qilingan" : "Qoralama"}
+        </Badge>
       </div>
       <div className="flex items-start justify-between gap-2 px-3.5 py-3">
         <div className="min-w-0">
           <h3 className="truncate text-[14px] font-bold">{work.title}</h3>
           <p className="mt-0.5 text-[12.5px] text-grey-1">{timeAgoUz(work.updated_at)}</p>
         </div>
-        <span className="flex items-center gap-1">
-          <Badge tone={work.status === "published" ? "published" : "draft"}>{work.status === "published" ? "Nashr qilingan" : "Qoralama"}</Badge>
-          <MoreHorizontal className="size-4 text-grey-2" aria-hidden />
-        </span>
+        <MoreHorizontal className="mt-0.5 size-4 shrink-0 text-grey-2" aria-hidden />
       </div>
     </Link>
   );
