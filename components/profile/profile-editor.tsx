@@ -1,11 +1,12 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
-import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Chip, Input, Label, Textarea } from "@/components/ui/misc";
+import { Spark } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import type { Service } from "@/lib/data/types";
 import { cn } from "@/lib/utils";
@@ -103,7 +104,7 @@ export function ProfileEditor({
                   </IconButton>
                   <div className="col-span-5 flex items-center gap-2">
                     <Button size="sm" variant="ai-plain" loading={pricing === i} disabled={pricing !== null} onClick={() => aiPrice(i)}>
-                      <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden /> AI narx taklif qiladi
+                      <Spark className="size-3.5" /> AI narx taklif qiladi
                     </Button>
                     {why[i] && (
                       <p className="min-w-0 flex-1 text-footnote text-ink" role="status" data-testid="price-why">
@@ -129,7 +130,7 @@ export function ProfileEditor({
                     aria-pressed={v.favorite_work_id === w.id}
                     aria-label={w.title}
                     onClick={() => setV({ ...v, favorite_work_id: v.favorite_work_id === w.id ? null : w.id })}
-                    className={cn("overflow-hidden rounded-[10px] border-2 bg-canvas", v.favorite_work_id === w.id ? "border-primary" : "border-transparent")}
+                    className={cn("overflow-hidden rounded-[10px] border-2 bg-ivory-2", v.favorite_work_id === w.id ? "border-violet" : "border-transparent")}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={w.cover_url ?? ""} alt="" className="aspect-square w-full object-cover" />

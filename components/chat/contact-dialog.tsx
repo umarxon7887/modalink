@@ -1,11 +1,12 @@
 "use client";
 import { appPath } from "@/lib/api-client";
-import { MessageCircle, Sparkles } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/misc";
+import { AIBox, Spark } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import { postJson } from "@/lib/editor/api";
 import type { Brief, BriefResult } from "@/lib/schemas/platform";
@@ -88,18 +89,15 @@ export function ContactDialog({ toProfileId, toName, viewerRole, label = "Bog'la
               </div>
             )}
             {brief && (
-              <div className="space-y-2 rounded-[14px] border border-ai/40 p-3" data-testid="contact-brief">
-                <p className="flex items-center gap-1.5 text-footnote font-semibold text-ai">
-                  <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden /> AI tayyorlagan brief
-                </p>
+              <AIBox title="AI tayyorlagan brief" className="space-y-2 p-3.5" data-testid="contact-brief">
                 <Input aria-label="Brief nomi" value={brief.title_uz} onChange={(e) => setBrief({ ...brief, title_uz: e.target.value })} />
                 <Textarea aria-label="Natija" rows={2} value={brief.deliverables_uz} onChange={(e) => setBrief({ ...brief, deliverables_uz: e.target.value })} />
-              </div>
+              </AIBox>
             )}
             <div className="flex flex-wrap justify-end gap-2 pt-1">
               {business && (
-                <Button variant="ai" onClick={clarify} loading={busy === "ai"} disabled={!!busy}>
-                  {busy !== "ai" && <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />} AI bilan aniqlashtirish
+                <Button variant="ai-plain" onClick={clarify} loading={busy === "ai"} disabled={!!busy}>
+                  {busy !== "ai" && <Spark className="size-4" />} AI bilan aniqlashtirish
                 </Button>
               )}
               <Button variant="primary" onClick={send} loading={busy === "send"} disabled={!!busy || (!text.trim() && !brief)}>

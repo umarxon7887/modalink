@@ -7,7 +7,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useMemo, useRef } from "react";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/misc";
+import { EmptyState, ErrorState } from "@/components/ui/ml";
 import { apiFetch, BASE_PATH } from "@/lib/api-client";
 import type { PageDataOf, PageName } from "@/lib/page-data/loaders";
 import type { PageResult } from "@/lib/page-data/types";
@@ -49,24 +51,32 @@ export function useAppRouter() {
 
 export function NotFoundView() {
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-      <h1 className="text-title">Sahifa topilmadi</h1>
-      <p className="mt-2 text-body text-muted">Havola eskirgan yoki ish faqat egasiga ko&apos;rinadi.</p>
-      <Link href="/studio" className="mt-6 text-subhead font-medium text-primary-text">
-        Studioga qaytish
-      </Link>
+    <div className="mx-auto flex w-full max-w-[560px] flex-1 items-center justify-center py-16">
+      <EmptyState
+        title="Sahifa topilmadi"
+        text="Havola eskirgan yoki bu sahifa faqat egasiga ko'rinadi."
+        image="/media/hero/katalog.webp"
+        action={
+          <Link href="/katalog" className={buttonVariants({ variant: "primary", size: "md" })}>
+            Katalogga qaytish
+          </Link>
+        }
+      />
     </div>
   );
 }
 
 function Loading() {
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-4 px-4 py-8 md:px-6" aria-busy="true" aria-label="Yuklanmoqda">
-      <Skeleton className="h-9 w-1/3" />
-      <Skeleton className="h-4 w-1/2" />
-      <div className="grid grid-cols-2 gap-4 pt-4 md:grid-cols-4">
+    <div className="mx-auto w-full max-w-[1280px] space-y-5 py-4" aria-busy="true" aria-label="Yuklanmoqda">
+      <Skeleton className="h-36 rounded-card" />
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-9 w-40 rounded-pill" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="aspect-square" />
+          <Skeleton key={i} className="aspect-[4/5] rounded-card" />
         ))}
       </div>
     </div>
@@ -85,6 +95,7 @@ function Inner<N extends PageName>({ name, route, children }: Props<N>) {
   const sp = useSearchParams();
   const carried = sp.get(REAL_PATH_PARAM);
   const router = useRouter();
+  const qc = useQueryClient();
 
   // Static export: the 404 fallback sent us to a placeholder (/w/_/?__p=/w/abc?tab=x) — restore the real URL.
   useEffect(() => {
@@ -126,9 +137,8 @@ function Inner<N extends PageName>({ name, route, children }: Props<N>) {
 
   if (error)
     return (
-      <div className="mx-auto w-full max-w-[640px] px-6 py-24 text-center">
-        <p className="text-headline">Server bilan aloqa yo&apos;q.</p>
-        <p className="mt-2 text-subhead text-muted">Birozdan keyin sahifani yangilang.</p>
+      <div className="py-12">
+        <ErrorState onRetry={() => void qc.invalidateQueries({ queryKey: ["page", name, query] })} />
       </div>
     );
   if (data && "data" in data) return <>{children(data.data, query)}</>;

@@ -8,6 +8,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { Spark } from "@/components/ui/ml";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseEnabled } from "@/lib/supabase/env";
 
@@ -41,7 +42,17 @@ function Confirm() {
     })();
   }, [sp, router, qc]);
 
-  return <p className="mx-auto px-6 py-24 text-center text-subhead text-muted">Kirilmoqda…</p>;
+  return (
+    <div className="flex min-h-[60dvh] items-center justify-center px-6">
+      <div className="ml-card flex flex-col items-center gap-3 px-10 py-12 text-center" role="status">
+        <span className="grid size-12 place-items-center rounded-full bg-violet-soft text-violet">
+          <Spark className="size-5" />
+        </span>
+        <p className="serif text-[22px] text-ink">Kirilmoqda…</p>
+        <p className="text-[13.5px] text-grey-1">Hisobingiz tasdiqlanmoqda, bir lahza kuting.</p>
+      </div>
+    </div>
+  );
 }
 
 export default function AuthConfirmPage() {

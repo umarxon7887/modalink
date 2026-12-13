@@ -41,23 +41,23 @@ export function ShareAndPdf({ handle }: { handle: string }) {
     <div className="no-print flex flex-wrap items-center gap-2 text-footnote">
       <button
         type="button"
-        className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]"
+        className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-ivory"
         onClick={async () => {
           await navigator.clipboard?.writeText(siteUrl(`/${handle}`)).catch(() => undefined);
           toast.success("Havola nusxalandi");
         }}
         aria-label={`Shaxsiy havolani nusxalash: modalink.uz/${handle}`}
       >
-        <Link2 className="size-3.5" strokeWidth={1.75} aria-hidden /> modalink.uz/{handle}
+        <Link2 className="size-3.5 text-grey-1" strokeWidth={1.75} aria-hidden /> modalink.uz/{handle}
       </button>
       {SERVER_PDF ? (
-        <a href={apiUrl(`/api/portfolio/${encodeURIComponent(handle)}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]">
-          <FileDown className="size-3.5" strokeWidth={1.75} aria-hidden /> PDF portfolio
+        <a href={apiUrl(`/api/portfolio/${encodeURIComponent(handle)}`)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-ivory">
+          <FileDown className="size-3.5 text-grey-1" strokeWidth={1.75} aria-hidden /> PDF portfolio
         </a>
       ) : (
         // API on Cloudflare Workers has no PDF renderer: the browser saves the print-styled profile as PDF
-        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1 rounded-full border border-separator px-2.5 py-1 hover:bg-black/[0.04]">
-          <FileDown className="size-3.5" strokeWidth={1.75} aria-hidden /> PDF portfolio
+        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-white px-3 py-1 text-[12.5px] font-semibold text-ink hover:bg-ivory">
+          <FileDown className="size-3.5 text-grey-1" strokeWidth={1.75} aria-hidden /> PDF portfolio
         </button>
       )}
     </div>

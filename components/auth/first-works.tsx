@@ -1,12 +1,12 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
-import { ImagePlus, Sparkles, X } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
 import Link from "next/link";
 import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { Card } from "@/components/ui/misc";
+import { AIBox, Pill, Spark } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import type { StyleSummary } from "@/lib/data/types";
 import { cn } from "@/lib/utils";
@@ -43,29 +43,30 @@ export function FirstWorks({ next, handle }: { next: string; handle: string }) {
   if (done) {
     const styles = done.style_summary?.styles ?? [];
     return (
-      <Card className="space-y-4 p-6" role="status" data-testid="first-works-done">
-        <h2 className="flex items-center gap-1.5 text-headline text-ai">
-          <Sparkles className="size-4" strokeWidth={1.75} aria-hidden /> AI uslubingizni aniqladi
-        </h2>
-        <p className="text-subhead">{done.works.length} ta ish profilingizga qo&apos;shildi: {done.works.map((w) => `«${w.title}»`).join(", ")}.</p>
+      <AIBox title="AI uslubingizni aniqladi" className="space-y-4 p-6" role="status" data-testid="first-works-done">
+        <p className="text-[14.5px] text-ink">
+          {done.works.length} ta ish profilingizga qo&apos;shildi: {done.works.map((w) => `«${w.title}»`).join(", ")}.
+        </p>
         {styles.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {styles.map((s) => (
-              <li key={s.name} className="rounded-full bg-ai-soft px-3 py-1 text-footnote font-semibold text-ai">
-                {s.name} · {s.share}%
+              <li key={s.name}>
+                <Pill tone="violet">
+                  {s.name} · {s.share}%
+                </Pill>
               </li>
             ))}
           </ul>
         )}
         {(done.style_summary?.palette ?? []).length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-footnote text-muted">Palitra:</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[12.5px] font-semibold text-grey-1">Palitra:</span>
             {done.style_summary!.palette.map((h) => (
-              <span key={h} title={h} className="size-5 rounded-full border border-black/10" style={{ background: h }} />
+              <span key={h} title={h} className="size-6 rounded-md border border-black/10" style={{ background: h }} />
             ))}
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5 pt-1">
           <Link href={next} className={buttonVariants({ variant: "primary" })}>
             Davom etish
           </Link>
@@ -73,19 +74,19 @@ export function FirstWorks({ next, handle }: { next: string; handle: string }) {
             Profilni ko&apos;rish
           </Link>
         </div>
-      </Card>
+      </AIBox>
     );
   }
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3.5">
         {slots.map((s, i) => (
           <div key={i} className="relative">
             <label
               className={cn(
-                "flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-card border-2 border-dashed border-separator bg-surface text-footnote text-muted focus-within:ring-2 focus-within:ring-primary hover:bg-bg",
-                s && "border-solid",
+                "flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-card border-2 border-dashed border-line-2 bg-white text-[13px] font-semibold text-grey-1 transition-colors focus-within:ring-2 focus-within:ring-violet hover:border-violet-line hover:bg-ivory",
+                s && "border-solid border-line",
               )}
             >
               <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label={`${i + 1}-ish rasmi`} onChange={(e) => pick(i, e.target.files?.[0])} />
@@ -94,7 +95,9 @@ export function FirstWorks({ next, handle }: { next: string; handle: string }) {
                 <img src={s.url} alt="" className="size-full object-cover" />
               ) : (
                 <>
-                  <ImagePlus className="size-6" strokeWidth={1.5} aria-hidden />
+                  <span className="grid size-11 place-items-center rounded-full bg-ivory-2 text-violet">
+                    <ImagePlus className="size-5" strokeWidth={1.6} aria-hidden />
+                  </span>
                   {i + 1}-ish
                 </>
               )}
@@ -104,7 +107,7 @@ export function FirstWorks({ next, handle }: { next: string; handle: string }) {
                 type="button"
                 aria-label={`${i + 1}-ishni olib tashlash`}
                 onClick={() => setSlots((x) => x.map((y, j) => (j === i ? (URL.revokeObjectURL(s.url), null) : y)))}
-                className="absolute right-2 top-2 rounded-full bg-surface p-1 shadow-card"
+                className="absolute right-2 top-2 rounded-full border border-line bg-white p-1.5 text-ink shadow-card hover:bg-ivory"
               >
                 <X className="size-4" strokeWidth={2} />
               </button>
@@ -114,7 +117,7 @@ export function FirstWorks({ next, handle }: { next: string; handle: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="ai" size="lg" loading={busy} disabled={!files.length} onClick={upload}>
-          {!busy && <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />} Yuklash va uslubni aniqlash
+          {!busy && <Spark className="size-4" />} Yuklash va uslubni aniqlash
         </Button>
         <Link href={next} className={buttonVariants({ variant: "plain", size: "lg" })}>
           Hozircha o&apos;tkazib yuborish

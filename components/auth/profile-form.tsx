@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, Chip, Input, Label } from "@/components/ui/misc";
+import { Chip, Input, Label } from "@/components/ui/misc";
 import { CITIES } from "@/lib/tags-dict";
 
 const OPEN_TO = [
@@ -64,7 +64,7 @@ export function ProfileForm({
   }
 
   return (
-    <Card className="p-6">
+    <div className="ml-card p-6">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Label htmlFor="full_name">
@@ -89,7 +89,7 @@ export function ProfileForm({
             onChange={set("handle")}
             aria-describedby="handle-hint"
           />
-          <p id="handle-hint" className="mt-1 text-footnote text-muted">
+          <p id="handle-hint" className="mt-1 text-[12px] text-grey-1">
             modalink.uz/d/{form.handle || "..."}
           </p>
         </div>
@@ -99,7 +99,7 @@ export function ProfileForm({
             id="city"
             value={form.city}
             onChange={set("city")}
-            className="h-10 w-full rounded-input border border-border-input/60 bg-surface px-3 text-subhead"
+            className="h-11 w-full rounded-input border border-line bg-white px-3 text-subhead text-ink transition-[border-color,box-shadow] hover:border-line-2 focus:border-violet-line focus:shadow-[0_0_0_4px_var(--color-violet-soft)] focus:outline-none"
           >
             {CITIES.map((c) => (
               <option key={c}>{c}</option>
@@ -144,7 +144,7 @@ export function ProfileForm({
               />
             </div>
             <fieldset className="sm:col-span-2">
-              <legend className="mb-1.5 text-footnote font-medium text-muted">
+              <legend className="mb-2 text-[13px] font-semibold text-grey-1">
                 Nimaga ochiqsiz?
               </legend>
               <div className="flex flex-wrap gap-2">
@@ -169,7 +169,7 @@ export function ProfileForm({
         )}
         {error && (
           <p
-            className="text-footnote text-danger-text sm:col-span-2"
+            className="text-[13px] font-semibold text-danger-text sm:col-span-2"
             role="alert"
           >
             {error}
@@ -185,6 +185,6 @@ export function ProfileForm({
           Profilni saqlash
         </Button>
       </form>
-    </Card>
+    </div>
   );
 }
