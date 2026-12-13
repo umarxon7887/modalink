@@ -1,13 +1,14 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
 import { DndContext, type DragEndEvent, type KeyboardCoordinateGetter, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight, Eye, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AiSummaryBar, MatchBadge, WhyFit } from "@/components/platform/match";
 import { Button } from "@/components/ui/button";
-import { Avatar, SegmentedControl } from "@/components/ui/misc";
+import { SegmentedControl } from "@/components/ui/misc";
+import { AIBox, AvatarStack, EmptyState, Face, Media, Pill } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import type { ResponseDTO } from "@/lib/applications";
 import { formatUzs } from "@/lib/brief-parse";
@@ -16,6 +17,13 @@ import { STAGE_UZ } from "@/lib/schemas/platform";
 import { cn, formatDate } from "@/lib/utils";
 
 const COLUMNS: ApplicationStage[] = ["new", "reviewed", "interview", "selected"];
+const STAGE_DOT: Record<ApplicationStage, string> = {
+  new: "bg-grey-2",
+  reviewed: "bg-terracotta",
+  interview: "bg-violet",
+  selected: "bg-sage",
+  rejected: "bg-danger",
+};
 
 /** Keyboard drag: Left/Right jump to the centre of the neighbouring column (dnd-kit's default steps only 25 px). */
 const columnJump: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
@@ -38,18 +46,18 @@ async function moveStage(id: string, stage: ApplicationStage): Promise<{ convers
   return data;
 }
 
-/** Spec §8 ApplicationCompareCard. Rows are a subgrid so price/deadline/rating line up across cards. */
+/** Design v2 ApplicationCompareCard. Rows are a subgrid so price/deadline/rating line up across cards. */
 function CompareCard({ r, onSelect, onChat }: { r: ResponseDTO; onSelect: () => void; onChat: () => void }) {
   return (
-    <article className="row-span-6 grid grid-rows-subgrid gap-3 rounded-card bg-surface p-5 shadow-card" data-testid="compare-card">
+    <article className="ml-card lift row-span-6 grid grid-rows-subgrid gap-3 p-5" data-testid="compare-card">
       <div className="flex items-start gap-3">
-        <Avatar name={r.designer.full_name} src={r.designer.avatar_url} size={44} />
+        <Face name={r.designer.full_name} src={r.designer.avatar_url} size={44} />
         <div className="min-w-0 flex-1">
-          <Link href={`/d/${r.designer.handle}`} className="block truncate text-headline hover:underline">
+          <Link href={`/d/${r.designer.handle}`} className="block truncate text-[15px] font-bold hover:text-violet-2 hover:underline">
             {r.designer.full_name}
           </Link>
-          <p className="truncate text-footnote text-muted">
-            {r.designer.city}
+          <p className="truncate text-[12px] text-grey-1">
+            {r.designer.city ?? "O'zbekiston"}
             {r.designer.grad_year ? ` · ${r.designer.grad_year}-bitiruvchi` : ""}
           </p>
         </div>
@@ -57,33 +65,32 @@ function CompareCard({ r, onSelect, onChat }: { r: ResponseDTO; onSelect: () => 
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         {r.works.slice(0, 3).map((w) => (
-          <Link key={w.id} href={`/w/${w.slug}`} aria-label={w.title} className="overflow-hidden rounded-[10px] bg-canvas">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={w.cover_url ?? ""} alt="" className="aspect-square w-full object-cover" />
+          <Link key={w.id} href={`/w/${w.slug}`} aria-label={w.title} className="zoom-img block overflow-hidden rounded-[10px]">
+            <Media src={w.cover_url} alt="" className="aspect-square w-full" sizes="140px" />
           </Link>
         ))}
       </div>
       {r.why_uz ? <WhyFit text={r.why_uz} /> : <div />}
-      <blockquote className="line-clamp-2 text-subhead text-ink">&ldquo;{r.application.message_uz}&rdquo;</blockquote>
-      <dl className="grid grid-cols-3 gap-2 border-t border-separator/70 pt-3 text-footnote">
+      <blockquote className="line-clamp-2 text-[13.5px] leading-relaxed text-ink">&ldquo;{r.application.message_uz}&rdquo;</blockquote>
+      <dl className="grid grid-cols-3 gap-2 border-t border-line pt-3 text-[12px]">
         <div className="min-w-0">
-          <dt className="text-muted">Narx</dt>
-          <dd className="truncate font-semibold">{formatUzs(r.application.price_uzs)}</dd>
+          <dt className="text-grey-1">Narx</dt>
+          <dd className="truncate font-bold text-ink">{formatUzs(r.application.price_uzs)}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-muted">Muddat</dt>
-          <dd className="truncate font-semibold">{r.application.days ? `${r.application.days} kun` : "—"}</dd>
+          <dt className="text-grey-1">Muddat</dt>
+          <dd className="truncate font-bold text-ink">{r.application.days ? `${r.application.days} kun` : "—"}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-muted">Reyting</dt>
-          <dd className="truncate font-semibold">Yangi</dd>
+          <dt className="text-grey-1">Holat</dt>
+          <dd className="truncate font-bold text-ink">{STAGE_UZ[r.application.stage]}</dd>
         </div>
       </dl>
       <div className="flex gap-2 self-end">
         <Button variant="primary" className="flex-1" onClick={onSelect} disabled={r.application.stage === "selected"}>
           {r.application.stage === "selected" ? "Tanlangan" : "Tanlash"}
         </Button>
-        <Button className="flex-1" onClick={onChat}>
+        <Button variant="secondary" className="flex-1" onClick={onChat}>
           <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden /> Suhbat
         </Button>
       </div>
@@ -97,22 +104,43 @@ function KanbanCard({ r, onNext }: { r: ResponseDTO; onNext: () => void }) {
     <li
       ref={setNodeRef}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
-      className={cn("rounded-[14px] bg-surface p-3 shadow-card transition-shadow", isDragging && "z-10 shadow-pop")}
+      className={cn("ml-card p-3.5 transition-shadow", isDragging && "z-20 shadow-pop")}
       data-testid="kanban-card"
     >
-      <div {...listeners} {...attributes} aria-label={`${r.designer.full_name}: sudrab boshqa ustunga o'tkazing (Bo'sh joy bilan oling, strelkalar bilan suring)`} className="cursor-grab touch-none rounded-[10px] focus-visible:outline-2">
-        <div className="flex items-center gap-2">
-          <Avatar name={r.designer.full_name} src={r.designer.avatar_url} size={28} />
-          <span className="min-w-0 flex-1 truncate text-subhead font-semibold">{r.designer.full_name}</span>
-          <span className="text-footnote font-semibold text-ai">{r.score}%</span>
+      <div
+        {...listeners}
+        {...attributes}
+        aria-label={`${r.designer.full_name}: sudrab boshqa ustunga o'tkazing (Bo'sh joy bilan oling, strelkalar bilan suring)`}
+        className="cursor-grab touch-none rounded-[10px] focus-visible:outline-2 focus-visible:outline-violet"
+      >
+        <div className="flex items-center gap-2.5">
+          <Face name={r.designer.full_name} src={r.designer.avatar_url} size={32} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13.5px] font-bold text-ink">{r.designer.full_name}</p>
+            <Pill tone="violet" size="sm" className="mt-0.5">
+              {r.score}% mos
+            </Pill>
+          </div>
         </div>
-        <p className="mt-1 text-footnote text-muted">
-          {formatUzs(r.application.price_uzs)} · {r.application.days ? `${r.application.days} kun` : "—"}
-        </p>
+        {r.works.length > 0 && (
+          <div className="mt-2.5 grid grid-cols-3 gap-1">
+            {r.works.slice(0, 3).map((w) => (
+              <Media key={w.id} src={w.cover_url} alt="" className="h-12 rounded-[7px]" sizes="80px" />
+            ))}
+          </div>
+        )}
+        <div className="mt-2.5 flex items-center justify-between text-[12px] text-grey-1">
+          <span className="truncate">
+            {formatUzs(r.application.price_uzs)} · {r.application.days ? `${r.application.days} kun` : "—"}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <Eye className="size-3.5" strokeWidth={1.7} aria-hidden /> {formatDate(r.application.created_at)}
+          </span>
+        </div>
       </div>
       {r.application.stage !== "selected" && (
-        <button type="button" onClick={onNext} className="mt-2 inline-flex items-center gap-1 text-footnote font-medium text-primary-text hover:underline">
-          Keyingi bosqichga o&apos;tkazish <ArrowRight className="size-3.5" strokeWidth={1.75} aria-hidden />
+        <button type="button" onClick={onNext} className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-bold text-violet-2 hover:underline">
+          Keyingi bosqichga o&apos;tkazish <ArrowRight className="size-3.5" strokeWidth={1.8} aria-hidden />
         </button>
       )}
     </li>
@@ -122,11 +150,20 @@ function KanbanCard({ r, onNext }: { r: ResponseDTO; onNext: () => void }) {
 function KanbanColumn({ stage, items, onNext }: { stage: ApplicationStage; items: ResponseDTO[]; onNext: (r: ResponseDTO) => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   return (
-    <section ref={setNodeRef} aria-label={STAGE_UZ[stage]} className={cn("flex min-h-[320px] flex-col rounded-card bg-black/[0.04] p-3 transition-colors", isOver && "bg-black/[0.08]")} data-testid={`column-${stage}`}>
-      <h3 className="mb-2 flex items-center justify-between px-1 text-subhead font-semibold">
-        {STAGE_UZ[stage]} <span className="text-footnote font-normal text-muted">{items.length}</span>
+    <section
+      ref={setNodeRef}
+      aria-label={STAGE_UZ[stage]}
+      className={cn("flex min-h-[380px] flex-col rounded-card bg-ivory-2 p-3 transition-colors", isOver && "ring-2 ring-violet-line")}
+      data-testid={`column-${stage}`}
+    >
+      <h3 className="mb-3 flex items-center gap-2 px-1 text-[13.5px] font-bold text-ink">
+        <span className={cn("size-2 rounded-full", STAGE_DOT[stage])} aria-hidden />
+        <span>{STAGE_UZ[stage]}</span>
+        <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-white px-2 text-[12px] font-bold text-ink">
+          {items.length}
+        </span>
       </h3>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2.5">
         {items.map((r) => (
           <KanbanCard key={r.application.id} r={r} onNext={() => onNext(r)} />
         ))}
@@ -172,30 +209,52 @@ export function ResponsesView({ initial, summary }: { initial: ResponseDTO[]; su
     );
   }, [items, sortKey]);
 
-  if (!items.length) return <p className="rounded-card bg-surface p-10 text-center text-subhead text-muted shadow-card">Hali javob yo&apos;q. Mos dizaynerlarga bildirishnoma yuborilgan.</p>;
+  if (!items.length) {
+    return (
+      <EmptyState
+        title="Hali javob yo'q"
+        text="Mos dizaynerlarga bildirishnoma yuborilgan — birinchi javoblar shu yerda paydo bo'ladi."
+        image="/media/hero/taklif.webp"
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-headline" data-testid="response-count">
+        <p className="serif text-[22px] text-ink" data-testid="response-count">
           {items.length} ta javob keldi
         </p>
-        <SegmentedControl
-          label="Ko'rinish"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "compare", label: "Solishtirish" },
-            { value: "kanban", label: "Kanban" },
-            { value: "list", label: "Ro'yxat" },
-          ]}
-          className="w-80"
-        />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SegmentedControl
+            label="Ko'rinish"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "compare", label: "Solishtirish" },
+              { value: "kanban", label: "Kanban" },
+              { value: "list", label: "Ro'yxat" },
+            ]}
+            className="w-80"
+          />
+          <select
+            aria-label="Saralash"
+            value={sortKey}
+            onChange={(e) => setSortKey(e.target.value as typeof sortKey)}
+            className="h-10 rounded-button border border-line bg-white px-3 text-[13px] font-semibold text-ink focus:border-violet-line focus:outline-none"
+          >
+            <option value="score">Saralash: Moslik</option>
+            <option value="price">Saralash: Narx</option>
+            <option value="days">Saralash: Muddat</option>
+            <option value="date">Saralash: Sana</option>
+          </select>
+        </div>
       </div>
+
       {summary && <AiSummaryBar>{summary}</AiSummaryBar>}
 
       {view === "compare" && (
-        <div className="grid items-stretch gap-4 md:grid-cols-3" data-testid="compare">
+        <div className="stagger grid items-stretch gap-4 md:grid-cols-3" data-testid="compare">
           {sorted.slice(0, 3).map((r) => (
             <CompareCard key={r.application.id} r={r} onSelect={() => setStage(r, "selected")} onChat={() => chat(r)} />
           ))}
@@ -203,21 +262,39 @@ export function ResponsesView({ initial, summary }: { initial: ResponseDTO[]; su
       )}
 
       {view === "kanban" && (
-        <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: "Ariza kartasini olish uchun Bo'sh joyni bosing, strelkalar bilan suring, qo'yish uchun yana Bo'sh joyni bosing." } }}>
-          <div className="grid items-stretch gap-3 md:grid-cols-4" data-testid="kanban">
-            {COLUMNS.map((c) => (
-              <KanbanColumn key={c} stage={c} items={items.filter((r) => r.application.stage === c)} onNext={(r) => setStage(r, next(r.application.stage))} />
-            ))}
-          </div>
-        </DndContext>
+        <div className="space-y-4">
+          <DndContext
+            sensors={sensors}
+            onDragEnd={onDragEnd}
+            accessibility={{ screenReaderInstructions: { draggable: "Ariza kartasini olish uchun Bo'sh joyni bosing, strelkalar bilan suring, qo'yish uchun yana Bo'sh joyni bosing." } }}
+          >
+            <div className="grid items-stretch gap-3 md:grid-cols-4" data-testid="kanban">
+              {COLUMNS.map((c) => (
+                <KanbanColumn key={c} stage={c} items={items.filter((r) => r.application.stage === c)} onNext={(r) => setStage(r, next(r.application.stage))} />
+              ))}
+            </div>
+          </DndContext>
+          {sorted.length >= 2 && (
+            <AIBox className="flex flex-wrap items-center gap-4 px-5 py-3.5 shadow-card">
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold text-ink">AI solishtirish tayyor</p>
+                <p className="text-[12.5px] text-grey-1">Saralangan {Math.min(3, sorted.length)} dizaynerni portfolio, uslub va narx bo&apos;yicha yonma-yon ko&apos;ring</p>
+              </div>
+              <AvatarStack people={sorted.slice(0, 3).map((r) => ({ name: r.designer.full_name, src: r.designer.avatar_url }))} size={32} />
+              <Button variant="primary" size="sm" onClick={() => setView("compare")}>
+                Solishtirish <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden />
+              </Button>
+            </AIBox>
+          )}
+        </div>
       )}
 
       {view === "list" && (
-        <div className="overflow-x-auto rounded-card bg-surface shadow-card">
-          <table className="w-full text-left text-subhead">
-            <thead className="border-b border-separator text-footnote text-muted">
+        <div className="ml-card overflow-x-auto">
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="border-b border-line bg-ivory text-[12px] font-bold uppercase tracking-wider text-grey-1">
               <tr>
-                <th className="px-4 py-3 font-medium">Dizayner</th>
+                <th className="px-4 py-3">Dizayner</th>
                 {(
                   [
                     ["score", "Moslik"],
@@ -225,33 +302,42 @@ export function ResponsesView({ initial, summary }: { initial: ResponseDTO[]; su
                     ["days", "Muddat"],
                   ] as const
                 ).map(([k, l]) => (
-                  <th key={k} className="px-4 py-3 font-medium" aria-sort={sortKey === k ? "descending" : "none"}>
+                  <th key={k} className="px-4 py-3" aria-sort={sortKey === k ? "descending" : "none"}>
                     <button type="button" onClick={() => setSortKey(k)} className="hover:text-ink">
                       {l}
                     </button>
                   </th>
                 ))}
-                <th className="px-4 py-3 font-medium">Holat</th>
-                <th className="px-4 py-3 font-medium" aria-sort={sortKey === "date" ? "descending" : "none"}>
+                <th className="px-4 py-3">Holat</th>
+                <th className="px-4 py-3" aria-sort={sortKey === "date" ? "descending" : "none"}>
                   <button type="button" onClick={() => setSortKey("date")} className="hover:text-ink">
                     Sana
                   </button>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {sorted.map((r) => (
-                <tr key={r.application.id} className="border-b border-separator/60 last:border-0">
+                <tr key={r.application.id} className="hover:bg-ivory/60">
                   <td className="px-4 py-3">
-                    <Link href={`/d/${r.designer.handle}`} className="font-medium hover:underline">
+                    <Link href={`/d/${r.designer.handle}`} className="inline-flex items-center gap-2.5 font-bold text-ink hover:text-violet-2 hover:underline">
+                      <Face name={r.designer.full_name} src={r.designer.avatar_url} size={30} />
                       {r.designer.full_name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 font-semibold text-ai">{r.score}%</td>
-                  <td className="px-4 py-3">{formatUzs(r.application.price_uzs)}</td>
+                  <td className="px-4 py-3">
+                    <Pill tone="violet" size="sm">
+                      {r.score}% mos
+                    </Pill>
+                  </td>
+                  <td className="px-4 py-3 font-semibold">{formatUzs(r.application.price_uzs)}</td>
                   <td className="px-4 py-3">{r.application.days ? `${r.application.days} kun` : "—"}</td>
-                  <td className="px-4 py-3">{STAGE_UZ[r.application.stage]}</td>
-                  <td className="px-4 py-3 text-muted">{formatDate(r.application.created_at)}</td>
+                  <td className="px-4 py-3">
+                    <Pill tone={r.application.stage === "selected" ? "sage" : r.application.stage === "interview" ? "violet" : "neutral"} size="sm">
+                      {STAGE_UZ[r.application.stage]}
+                    </Pill>
+                  </td>
+                  <td className="px-4 py-3 text-grey-1">{formatDate(r.application.created_at)}</td>
                 </tr>
               ))}
             </tbody>

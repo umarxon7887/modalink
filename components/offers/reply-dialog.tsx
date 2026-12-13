@@ -1,10 +1,10 @@
 "use client";
-import { Sparkles } from "lucide-react";
 import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/misc";
+import { Media, Spark } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import { postJson } from "@/lib/editor/api";
 import { cn } from "@/lib/utils";
@@ -66,18 +66,27 @@ export function ReplyDialog({ offerId, works, contest }: { offerId: string; work
         {contest ? "Ish topshirish" : "Javob berish"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title={contest ? "Tanlovga ish topshirish" : "Taklifga javob"} description={contest ? "Bitta nashr qilingan ishingizni tanlang." : "1–3 ta ishingizni biriktiring — AI eng moslarini oldindan tanladi."} className="w-[min(680px,calc(100vw-32px))]">
+        <DialogContent
+          title={contest ? "Tanlovga ish topshirish" : "Taklifga javob"}
+          description={contest ? "Bitta nashr qilingan ishingizni tanlang." : "1–3 ta ishingizni biriktiring — AI eng moslarini oldindan tanladi."}
+          className="w-[min(680px,calc(100vw-32px))]"
+        >
           <form onSubmit={submit} className="space-y-4">
             <fieldset>
-              <legend className="mb-1.5 flex items-center gap-1.5 text-footnote font-medium text-muted">
-                Ishlaringiz {picking && <span className="inline-flex items-center gap-1 text-ai"><Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden /> AI tanlamoqda…</span>}
+              <legend className="mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-grey-1">
+                Ishlaringiz
+                {picking && (
+                  <span className="inline-flex items-center gap-1 text-violet-2">
+                    <Spark className="size-3.5 text-violet" /> AI tanlamoqda…
+                  </span>
+                )}
               </legend>
               {works.length ? (
-                <div className="grid max-h-[260px] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4" data-testid="reply-works">
+                <div className="grid max-h-[260px] grid-cols-3 gap-2.5 overflow-y-auto sm:grid-cols-4" data-testid="reply-works">
                   {works.map((w) => {
                     const on = picked.includes(w.id);
                     return (
-                      <label key={w.id} className={cn("relative cursor-pointer overflow-hidden rounded-[12px] border-2 bg-canvas", on ? "border-primary" : "border-transparent")}>
+                      <label key={w.id} className={cn("relative cursor-pointer overflow-hidden rounded-[12px] border-2 bg-ivory-2 transition-colors", on ? "border-violet" : "border-transparent hover:border-line-2")}>
                         <input
                           type="checkbox"
                           className="sr-only"
@@ -85,15 +94,14 @@ export function ReplyDialog({ offerId, works, contest }: { offerId: string; work
                           aria-label={w.title}
                           onChange={() => setPicked((p) => (on ? p.filter((x) => x !== w.id) : [...p, w.id].slice(-max)))}
                         />
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={w.cover_url ?? ""} alt="" className="aspect-square w-full object-cover" />
-                        <span className="block truncate bg-surface px-1.5 py-1 text-[13px]">{w.title}</span>
+                        <Media src={w.cover_url} alt="" className="aspect-square w-full" sizes="150px" />
+                        <span className="block truncate bg-white px-2 py-1.5 text-[12.5px] font-semibold text-ink">{w.title}</span>
                       </label>
                     );
                   })}
                 </div>
               ) : (
-                <p className="text-subhead text-muted">Avval Studio&apos;da ish yarating va nashr qiling.</p>
+                <p className="text-[13.5px] text-grey-1">Avval Studio&apos;da ish yarating va nashr qiling.</p>
               )}
             </fieldset>
             <div>
@@ -113,7 +121,7 @@ export function ReplyDialog({ offerId, works, contest }: { offerId: string; work
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="plain" onClick={() => setOpen(false)}>
+              <Button variant="secondary" onClick={() => setOpen(false)}>
                 Bekor qilish
               </Button>
               <Button type="submit" variant="primary" loading={busy} disabled={!picked.length}>
