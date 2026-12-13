@@ -1,10 +1,11 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
-import { CalendarCheck, Sparkles } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { MatchBadge } from "@/components/platform/match";
 import { Button } from "@/components/ui/button";
+import { AIBox, ReadyPill } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import type { FairRecommendation } from "@/lib/fair-service";
 import { cn } from "@/lib/utils";
@@ -27,20 +28,20 @@ export function RegisterButtons({ slug, role, registered }: { slug: string; role
     toast.success(r === "business" ? "Stend band qilindi: 12 ta 10 daqiqalik vaqt ochildi" : "Siz yarmarka ishtirokchisisiz");
     router.refresh();
   }
-  if (registered) return <p className="text-subhead text-white/85">Siz ro&apos;yxatdan o&apos;tgansiz.</p>;
+  if (registered) return <ReadyPill size="md" label="Siz ro'yxatdan o'tgansiz" />;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2.5">
       <Button variant="primary" size="lg" loading={busy === "designer"} disabled={role === "business"} onClick={() => register("designer")}>
         Dizayner sifatida qatnashish
       </Button>
-      <Button size="lg" loading={busy === "business"} disabled={role === "designer"} onClick={() => register("business")}>
+      <Button variant="secondary" size="lg" loading={busy === "business"} disabled={role === "designer"} onClick={() => register("business")} className="border-white/25 bg-white text-ink hover:bg-ivory">
         Biznes stendi band qilish
       </Button>
     </div>
   );
 }
 
-/** Spec §8 SlotPicker + "AI: shu 3 biznes bilan uchrashing" (purple frame). */
+/** Design v2 SlotPicker + "AI: shu 3 biznes bilan uchrashing" (.aibox). */
 export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
   const router = useAppRouter();
   const [picked, setPicked] = useState<Record<string, string>>(() =>
@@ -61,21 +62,21 @@ export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
     router.refresh();
   }
   return (
-    <section className="rounded-card border border-ai/40 bg-surface p-5 shadow-card" aria-labelledby="recs-h" data-testid="fair-recs">
-      <h2 id="recs-h" className="flex items-center gap-1.5 text-headline text-ai">
-        <Sparkles className="size-4" strokeWidth={1.75} aria-hidden /> AI: shu 3 biznes bilan uchrashing
+    <AIBox id="fair-recs" title="AI: shu 3 biznes bilan uchrashing" aria-labelledby="recs-h" data-testid="fair-recs">
+      <h2 id="recs-h" className="sr-only">
+        AI: shu 3 biznes bilan uchrashing
       </h2>
-      <ul className="mt-3 space-y-4">
+      <ul className="mt-3.5 space-y-4">
         {recs.map((r) => (
-          <li key={r.org.id}>
+          <li key={r.org.id} className="rounded-[14px] border border-violet-line/50 bg-white/85 p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <a href={`/t/${r.org.slug}`} className="truncate text-subhead font-semibold hover:underline">
+              <a href={`/t/${r.org.slug}`} className="truncate text-[14px] font-bold text-ink hover:text-violet-2 hover:underline">
                 {r.org.name}
               </a>
               <MatchBadge score={r.score} />
             </div>
-            {r.why_uz && <p className="mt-1 text-footnote">{r.why_uz}</p>}
-            <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${r.org.name}: bo'sh vaqtlar`}>
+            {r.why_uz && <p className="mt-1.5 text-[12.5px] leading-snug text-grey-1">{r.why_uz}</p>}
+            <div className="mt-2.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${r.org.name}: bo'sh vaqtlar`}>
               {r.free_slots.length ? (
                 r.free_slots.map((s) => (
                   <button
@@ -84,13 +85,16 @@ export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
                     role="radio"
                     aria-checked={picked[r.org.id] === s.id}
                     onClick={() => setPicked((p) => ({ ...p, [r.org.id]: s.id }))}
-                    className={cn("h-7 rounded-full border px-2.5 text-footnote font-medium", picked[r.org.id] === s.id ? "border-ink bg-ink text-white" : "border-separator bg-surface hover:bg-bg")}
+                    className={cn(
+                      "pressable h-7 rounded-pill border px-2.5 text-[12px] font-semibold",
+                      picked[r.org.id] === s.id ? "border-obsidian bg-obsidian text-white" : "border-line bg-white text-ink hover:bg-ivory",
+                    )}
                   >
                     {hhmm(s.starts_at)}
                   </button>
                 ))
               ) : (
-                <span className="text-footnote text-muted">Bo&apos;sh vaqt qolmagan</span>
+                <span className="text-[12px] text-grey-1">Bo&apos;sh vaqt qolmagan</span>
               )}
             </div>
           </li>
@@ -99,7 +103,7 @@ export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
       <Button variant="primary" className="mt-4 w-full" onClick={bookAll} loading={busy} disabled={!Object.keys(picked).length}>
         <CalendarCheck className="size-4" strokeWidth={1.75} aria-hidden /> Uchrashuvlarni band qilish
       </Button>
-    </section>
+    </AIBox>
   );
 }
 
@@ -108,7 +112,7 @@ export function CancelMeeting({ slotId }: { slotId: string }) {
   return (
     <button
       type="button"
-      className="text-footnote text-danger-text hover:underline"
+      className="text-[12.5px] font-semibold text-danger-text hover:underline"
       onClick={async () => {
         await apiFetch(`/api/event-slots/${slotId}/book`, { method: "DELETE" });
         router.refresh();
