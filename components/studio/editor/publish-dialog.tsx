@@ -1,7 +1,8 @@
 "use client";
+import { siteUrl } from "@/lib/api-client";
 import { CheckCircle2, Copy, ExternalLink, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -48,7 +49,7 @@ export function PublishDialog({
   update: (fn: (w: WorkDetailDTO) => WorkDetailDTO) => void;
   forOffer?: string | null;
 }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const busy = useEditor((s) => s.busy);
   const current = work.versions.find((v) => v.id === work.current_version_id) ?? null;
   const result = current && current.kind !== "sketch" ? current : null;
@@ -134,7 +135,7 @@ export function PublishDialog({
                 size="lg"
                 className="flex-1"
                 onClick={async () => {
-                  await navigator.clipboard?.writeText(location.origin + done.url).catch(() => undefined);
+                  await navigator.clipboard?.writeText(siteUrl(done.url)).catch(() => undefined);
                   toast.success("Havola nusxalandi");
                 }}
               >

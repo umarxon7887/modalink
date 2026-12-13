@@ -62,11 +62,13 @@ test("5-minute demo: Studio → business brief → matches → designer reply �
 
   // 6. Business: the seeded offer with 9 responses → AI summary + 3 cards → Malika to "Tanlandi" → chat
   await biz.goto("/takliflar");
+  await biz.getByRole("link", { name: /milliy naqshli ko'ylak/i }).first().waitFor(); // client-rendered list
   for (const l of await biz.getByRole("link", { name: /milliy naqshli ko'ylak/i }).all()) {
     await l.click();
     await biz.waitForURL(/\/takliflar\/[0-9a-f-]{36}$/);
     if ((await biz.getByTestId("response-count").textContent().catch(() => "")) === "9 ta javob keldi") break;
     await biz.goto("/takliflar");
+    await biz.getByRole("link", { name: /milliy naqshli ko'ylak/i }).first().waitFor();
   }
   await expect(biz.getByTestId("response-count")).toHaveText("9 ta javob keldi");
   await expect(biz.getByRole("note")).toContainText(/3 ta javob briefga eng mos\..*milliy naqshda eng kuchli.*Jasur — eng tez va arzon/);

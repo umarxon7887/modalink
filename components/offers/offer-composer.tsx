@@ -1,6 +1,7 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { ImagePlus, Mic, Sparkles, Users } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, Chip, Input, Label, SegmentedControl, Textarea } from "@/components/ui/misc";
@@ -35,7 +36,7 @@ function BriefField({ label, children }: { label: string; children: React.ReactN
 const inputCls = "h-8 w-full rounded-[8px] border border-transparent bg-transparent px-2 text-subhead hover:border-separator focus:border-ai focus:bg-surface focus:outline-none";
 
 async function previewMatches(r: BriefResult): Promise<MatchPreview | null> {
-  const res = await fetch("/api/offers/preview-matches", {
+  const res = await apiFetch("/api/offers/preview-matches", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ brief: r.brief, tags: r.tags }),
@@ -44,7 +45,7 @@ async function previewMatches(r: BriefResult): Promise<MatchPreview | null> {
 }
 
 export function OfferComposer({ initialType = "freelance" }: { initialType?: OfferType }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [type, setType] = useState<OfferType>(initialType);
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);

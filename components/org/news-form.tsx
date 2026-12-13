@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/misc";
@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast";
 import { postJson } from "@/lib/editor/api";
 
 export function NewsForm({ orgId }: { orgId: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   return (

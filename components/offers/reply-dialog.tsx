@@ -1,6 +1,6 @@
 "use client";
 import { Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -17,7 +17,7 @@ export interface MyWork {
 
 /** Reply dialog (spec §4.8): message, price, days and 1–3 own works; AI pre-selects the best 3. */
 export function ReplyDialog({ offerId, works, contest }: { offerId: string; works: MyWork[]; contest: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);

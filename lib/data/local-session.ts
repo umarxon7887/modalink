@@ -31,3 +31,21 @@ export function verifySession(value: string | undefined): { id: string; email: s
 
 /** Local sign-in exists only for development and DEMO_MODE (platform spec §1.3). */
 export const localAuthAllowed = () => process.env.NODE_ENV !== "production" || process.env.DEMO_MODE === "true";
+
+/**
+ * Local-store file URLs are signed (like Supabase signed URLs): a cross-origin <img> cannot send the
+ * Bearer token, so the signature proves the API issued the URL to someone allowed to see the file.
+ */
+export const FILE_URL_TTL_S = 6 * 3600;
+
+export function signFile(p: string, exp: number): string {
+  return sign(`file|${p}|${exp}`);
+}
+
+export function verifyFileSig(p: string, exp: string | null, sig: string | null): boolean {
+  const e = Number(exp);
+  if (!sig || !Number.isFinite(e) || e * 1000 < Date.now()) return false;
+  const expected = Buffer.from(signFile(p, e));
+  const got = Buffer.from(sig);
+  return expected.length === got.length && timingSafeEqual(expected, got);
+}

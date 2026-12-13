@@ -1,4 +1,5 @@
 import "server-only";
+import { FILE_URL_TTL_S, signFile } from "./local-session";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -193,7 +194,8 @@ export const localRepo: Repo = {
     }
   },
   async fileUrls(paths) {
-    return Object.fromEntries(paths.map((p) => [p, `/api/files/${p.split("/").map(encodeURIComponent).join("/")}`]));
+    const exp = Math.floor(Date.now() / 1000) + FILE_URL_TTL_S;
+    return Object.fromEntries(paths.map((p) => [p, `/api/files/${p.split("/").map(encodeURIComponent).join("/")}?exp=${exp}&sig=${signFile(p, exp)}`]));
   },
 
   createOrg: (o) =>

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch , siteUrl } from "@/lib/api-client";
 import { motion } from "framer-motion";
 import { Heart, Link2, MessageCircle, Newspaper, Send, Users } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +18,7 @@ export function PollPost({ post, signedIn }: { post: PostDTO; signedIn: boolean 
   const total = Object.values(poll.votes).reduce((a, b) => a + b, 0);
   async function vote(i: number) {
     if (!signedIn) return toast.info("Ovoz berish uchun kiring.");
-    const res = await fetch(`/api/posts/${post.id}/poll-vote`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ option_idx: i }) });
+    const res = await apiFetch(`/api/posts/${post.id}/poll-vote`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ option_idx: i }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return toast.error(data.error?.message_uz ?? "Ovoz berilmadi");
     setPoll(data.poll);
@@ -58,7 +59,7 @@ export function PostCard({ post, meId }: { post: PostDTO; meId: string | null })
     if (!meId) return toast.info("Yoqtirish uchun kiring.");
     setLiked(!liked);
     setLikes((n) => n + (liked ? -1 : 1));
-    const res = await fetch(`/api/posts/${post.id}/like`, { method: "POST" });
+    const res = await apiFetch(`/api/posts/${post.id}/like`, { method: "POST" });
     if (res.ok) {
       const d = await res.json();
       setLiked(d.liked);
@@ -67,13 +68,13 @@ export function PostCard({ post, meId }: { post: PostDTO; meId: string | null })
   }
   async function openComments() {
     if (comments) return setComments(null);
-    const res = await fetch(`/api/posts/${post.id}/comments`);
+    const res = await apiFetch(`/api/posts/${post.id}/comments`);
     setComments(res.ok ? (await res.json()).comments : []);
   }
   async function comment(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.trim()) return;
-    const res = await fetch(`/api/posts/${post.id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body_uz: draft }) });
+    const res = await apiFetch(`/api/posts/${post.id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body_uz: draft }) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return toast.error(d.error?.message_uz ?? "Izoh qo'shilmadi");
     setComments((c) => [...(c ?? []), d.comment]);
@@ -82,7 +83,7 @@ export function PostCard({ post, meId }: { post: PostDTO; meId: string | null })
   }
   async function write() {
     if (!meId) return router.push("/kirish?next=/hamjamiyat");
-    const res = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "direct", to_profile_id: post.author!.id }) });
+    const res = await apiFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "direct", to_profile_id: post.author!.id }) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return toast.error(d.error?.message_uz ?? "Suhbat ochilmadi");
     router.push(`/xabarlar/${d.conversation.id}`);
@@ -152,7 +153,7 @@ export function PostCard({ post, meId }: { post: PostDTO; meId: string | null })
         <button
           type="button"
           onClick={async () => {
-            await navigator.clipboard?.writeText(`${location.origin}/hamjamiyat#post-${post.id}`).catch(() => undefined);
+            await navigator.clipboard?.writeText(siteUrl(`/hamjamiyat#post-${post.id}`)).catch(() => undefined);
             toast.success("Havola nusxalandi");
           }}
           className="pressable inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-footnote hover:bg-black/[0.04]"

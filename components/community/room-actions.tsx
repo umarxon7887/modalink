@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/misc";
@@ -9,7 +9,7 @@ import { postJson } from "@/lib/editor/api";
 import { cn } from "@/lib/utils";
 
 export function JoinRoomButton({ slug }: { slug: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   return (
     <Button
@@ -33,7 +33,7 @@ export function JoinRoomButton({ slug }: { slug: string }) {
 
 /** "Birgalikdagi loyiha": shared Studio work with a room member (spec §4.5b). */
 export function SharedProject({ slug, members }: { slug: string; members: { id: string; full_name: string }[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [partner, setPartner] = useState(members[0]?.id ?? "");
   const [title, setTitle] = useState("Birgalikdagi kapsula");
   const [busy, setBusy] = useState(false);

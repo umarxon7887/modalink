@@ -1,11 +1,13 @@
 import { getRepo } from "@/lib/data";
+import { verifyFileSig } from "@/lib/data/local-session";
 import { getSessionUser } from "@/lib/data/session";
 
 /**
  * Local-store file server (Supabase mode uses signed Storage URLs instead).
- * Paths are {owner}/{work}/{file}; draft files are served to the owner only.
+ * Paths are {owner}/{work}/{file}; draft files are served to the owner only — by session, or by the
+ * signature the API put on the URL (?exp=&sig=, see fileUrls) for cross-origin <img> tags.
  */
-export async function GET(_req: Request, ctx: RouteContext<"/api/files/[...path]">) {
+export async function GET(req: Request, ctx: RouteContext<"/api/files/[...path]">) {
   const repo = getRepo();
   if (repo.kind !== "local") return new Response("Not found", { status: 404 });
   const parts = (await ctx.params).path.map(decodeURIComponent);
@@ -13,7 +15,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/files/[...path]
   if (parts[0] !== "public") {
     const work = await repo.getWork(parts[1]);
     if (!work || work.owner_id !== parts[0]) return new Response("Not found", { status: 404 });
-    if (work.status !== "published") {
+    const u = new URL(req.url);
+    if (work.status !== "published" && !verifyFileSig(parts.join("/"), u.searchParams.get("exp"), u.searchParams.get("sig"))) {
       const user = await getSessionUser();
       if (!user || (user.id !== work.owner_id && !(work.collaborators ?? []).includes(user.id))) return new Response("Not found", { status: 404 });
     }

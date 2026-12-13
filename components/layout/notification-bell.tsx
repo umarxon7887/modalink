@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { Bell, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ export function NotificationBell() {
   const box = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/notifications").catch(() => null);
+    const res = await apiFetch("/api/notifications").catch(() => null);
     if (!res?.ok) return;
     const data = await res.json();
     setItems(data.notifications);
@@ -57,7 +58,7 @@ export function NotificationBell() {
     setOpen(false);
     if (!i.read_at) {
       setItems((xs) => xs.map((x) => (x.id === i.id ? { ...x, read_at: new Date().toISOString() } : x)));
-      await fetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [i.id] }) }).catch(() => undefined);
+      await apiFetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [i.id] }) }).catch(() => undefined);
     }
     if (i.href) router.push(i.href);
   }
@@ -90,7 +91,7 @@ export function NotificationBell() {
                   className="text-footnote text-primary-text hover:underline"
                   onClick={async () => {
                     setItems((xs) => xs.map((x) => ({ ...x, read_at: x.read_at ?? new Date().toISOString() })));
-                    await fetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+                    await apiFetch("/api/notifications/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
                   }}
                 >
                   Hammasini o&apos;qildi

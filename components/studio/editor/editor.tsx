@@ -1,7 +1,8 @@
 "use client";
+import { siteUrl } from "@/lib/api-client";
 import { Columns2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/misc";
@@ -36,7 +37,7 @@ export type AiTask = "render" | "variants" | "edit" | "fabric" | "analyze";
 export type RunFn = <T>(task: AiTask, fn: () => Promise<T>) => Promise<T | null>;
 
 export function Editor({ initial, startTool, forOffer = null }: { initial: WorkDetailDTO; startTool?: string; forOffer?: string | null }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const { work, sketch, result, current, byId, aiIndex, upsertVersions, update } = useWork(initial);
   const s = useEditor();
   // null = not being edited; shows the server title (which AI analysis may fill in)
@@ -209,7 +210,7 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
 
   const onShare = useCallback(async () => {
     if (work.status !== "published" || !work.slug) return toast.info("Ulashish havolasi nashrdan keyin paydo bo'ladi.");
-    await navigator.clipboard?.writeText(`${location.origin}/w/${work.slug}`).catch(() => undefined);
+    await navigator.clipboard?.writeText(siteUrl(`/w/${work.slug}`)).catch(() => undefined);
     toast.success("Havola nusxalandi — akkauntsiz ochiladi");
   }, [work.status, work.slug]);
 

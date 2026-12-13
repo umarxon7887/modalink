@@ -7,6 +7,7 @@ test("access rules: other orgs and designers cannot read or change responses; ch
   await signIn(page, "atlas-moda@seed.modalink.local", "business", "/takliflar");
   const links = page.getByRole("link", { name: /milliy naqshli ko'ylak/i });
   let offerId = "";
+  await links.first().waitFor(); // pages render on the client: wait for the list before reading it
   for (const l of await links.all()) {
     const href = (await l.getAttribute("href"))!;
     const r = await page.request.get(`/api/offers/${href.split("/").pop()}/applications`);

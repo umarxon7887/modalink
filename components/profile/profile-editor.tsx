@@ -1,6 +1,7 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -24,7 +25,7 @@ export function ProfileEditor({
   initial: { services: Service[]; favorite_work_id: string | null; favorite_quote: string | null; education_uz: string | null; open_to: string[] };
   works: { id: string; title: string; cover_url: string | null }[];
 }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -37,7 +38,7 @@ export function ProfileEditor({
     const title = v.services[i]?.title_uz.trim();
     if (!title || title.length < 2) return toast.error("Avval xizmat nomini yozing.");
     setPricing(i);
-    const res = await fetch("/api/ai/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title_uz: title }) });
+    const res = await apiFetch("/api/ai/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title_uz: title }) });
     const data = await res.json().catch(() => ({}));
     setPricing(null);
     if (!res.ok) return toast.error(data.error?.message_uz ?? "Narx taklif qilinmadi");
@@ -48,7 +49,7 @@ export function ProfileEditor({
 
   async function save() {
     setBusy(true);
-    const res = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) });
+    const res = await apiFetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return toast.error(data.error?.message_uz ?? "Saqlab bo'lmadi");

@@ -1,13 +1,16 @@
 "use client";
+import { apiFetch, localToken, siteUrl } from "@/lib/api-client";
 import { Mail } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, Input, Label } from "@/components/ui/misc";
 import { createClient } from "@/lib/supabase/client";
 
 export function SignInForm({ supabase, next }: { supabase: boolean; next: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
+  const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -22,13 +25,16 @@ export function SignInForm({ supabase, next }: { supabase: boolean; next: string
         const sb = createClient();
         const { error } = await sb.auth.signInWithOtp({
           email,
-          options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+          options: { emailRedirectTo: siteUrl(`/auth/confirm/?next=${encodeURIComponent(next)}`) },
         });
         if (error) throw error;
         setSent(true);
       } else {
-        const res = await fetch("/api/auth/local", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-        if (!res.ok) throw new Error((await res.json()).error?.message_uz ?? "Xato");
+        const res = await apiFetch("/api/auth/local", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message_uz ?? "Xato");
+        if (data.token) localToken.set(data.token);
+        await qc.invalidateQueries();
         router.push(next);
         router.refresh();
       }
@@ -41,7 +47,7 @@ export function SignInForm({ supabase, next }: { supabase: boolean; next: string
 
   async function google() {
     const sb = createClient();
-    await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` } });
+    await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl(`/auth/confirm/?next=${encodeURIComponent(next)}`) } });
   }
 
   if (sent)

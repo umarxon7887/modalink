@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { DndContext, type DragEndEvent, type KeyboardCoordinateGetter, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Link from "next/link";
@@ -28,7 +29,7 @@ const columnJump: KeyboardCoordinateGetter = (event, { context, currentCoordinat
 };
 
 async function moveStage(id: string, stage: ApplicationStage): Promise<{ conversation_id?: string | null } | null> {
-  const res = await fetch(`/api/applications/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }) });
+  const res = await apiFetch(`/api/applications/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     toast.error(data.error?.message_uz ?? "O'zgartirib bo'lmadi");
@@ -151,7 +152,7 @@ export function ResponsesView({ initial, summary }: { initial: ResponseDTO[]; su
   }
 
   async function chat(r: ResponseDTO) {
-    const res = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "direct", to_profile_id: r.designer.id }) });
+    const res = await apiFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "direct", to_profile_id: r.designer.id }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return toast.error(data.error?.message_uz ?? "Suhbat ochilmadi");
     router.push(`/xabarlar/${data.conversation.id}`);

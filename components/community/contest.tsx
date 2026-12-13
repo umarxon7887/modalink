@@ -1,7 +1,8 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { motion } from "framer-motion";
 import { Trophy } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -21,13 +22,13 @@ export function InfoPill({ label, value }: { label: string; value: string }) {
 
 /** Spec §8 VoteButton: ≤3 per contest, not own; the count animates 0.97 → 1. */
 export function VoteButton({ applicationId, initialCount, initialVoted, disabledReason }: { applicationId: string; initialCount: number; initialVoted: boolean; disabledReason?: string | null }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [count, setCount] = useState(initialCount);
   const [voted, setVoted] = useState(initialVoted);
   const [busy, setBusy] = useState(false);
   async function toggle() {
     setBusy(true);
-    const res = await fetch(`/api/applications/${applicationId}/vote`, { method: voted ? "DELETE" : "POST" });
+    const res = await apiFetch(`/api/applications/${applicationId}/vote`, { method: voted ? "DELETE" : "POST" });
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return toast.error(d.error?.message_uz ?? "Ovoz berilmadi");
@@ -59,7 +60,7 @@ export function JudgeSelect({ applicationId, initial }: { applicationId: string;
         onChange={async (e) => {
           const score = Number(e.target.value);
           setV(score);
-          const res = await fetch(`/api/applications/${applicationId}/judge`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) });
+          const res = await apiFetch(`/api/applications/${applicationId}/judge`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ score }) });
           if (!res.ok) toast.error("Baho saqlanmadi");
           else toast.success(`Baho: ${score}`);
         }}
@@ -79,7 +80,7 @@ export function JudgeSelect({ applicationId, initial }: { applicationId: string;
 }
 
 export function FinalizeButton({ offerId }: { offerId: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState(false);
   return (
     <Button
@@ -87,7 +88,7 @@ export function FinalizeButton({ offerId }: { offerId: string }) {
       loading={busy}
       onClick={async () => {
         setBusy(true);
-        const res = await fetch(`/api/offers/${offerId}/finalize`, { method: "POST" });
+        const res = await apiFetch(`/api/offers/${offerId}/finalize`, { method: "POST" });
         const d = await res.json().catch(() => ({}));
         setBusy(false);
         if (!res.ok) return toast.error(d.error?.message_uz ?? "Natija e'lon qilinmadi");

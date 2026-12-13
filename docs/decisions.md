@@ -143,3 +143,10 @@ decision, why.
     business/community/fair pages, PDF from Storage. The callback also accepts `?token_hash=&type=`. The e2e config
     blanks every Supabase variable so the suite never touches the real project. Region is ap-northeast-1:
     ~0.65 s per DB round trip, Katalog renders in 4–6 s; a Frankfurt project would be much faster for Uzbekistan.
+38. **Frontend on GitHub Pages, API on its own server (2026-12-13, branch `pages-split`).** All pages now render on
+    the client and load their props from `GET /api/page-data/{name}` (`lib/page-data/loaders.ts`). Loaders return only
+    the fields each page shows. `BUILD_TARGET=pages` builds a static export: `pageExtensions: ["tsx"]` drops every
+    `route.ts` and `proxy.ts`. Dynamic routes are one `_` placeholder each, reached through the `404.html` redirect.
+    Auth crosses origins as `Authorization: Bearer` (Supabase access token, or the HMAC local session). CORS is limited
+    to `ALLOWED_ORIGINS`. Local-store file URLs are HMAC-signed with a 6 h TTL because `<img>` cannot send a header.
+    Design: docs/pages-split-plan.md; operations: docs/deploy-api.md.

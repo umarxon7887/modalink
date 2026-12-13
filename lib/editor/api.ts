@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import type { VersionDTO, Work } from "@/lib/data/types";
 
 export class ClientApiError extends Error {
@@ -10,7 +11,7 @@ export class ClientApiError extends Error {
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, init);
+    res = await apiFetch(url, init);
   } catch {
     throw new ClientApiError("network", "Internet aloqasi yo'q. Qaytadan urinib ko'ring.");
   }

@@ -1,8 +1,11 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/misc";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { NotificationBell } from "./notification-bell";
+import { apiFetch } from "@/lib/api-client";
 
 export interface HeaderUser {
   fullName: string;
@@ -13,7 +16,20 @@ export interface HeaderUser {
   orgSlug: string | null;
 }
 
-export function Header({ user }: { user: HeaderUser | null }) {
+/** Signed-in user for the header; key ["page", …] so useAppRouter().refresh() reloads it (credits counter). */
+function useHeaderUser(): HeaderUser | null {
+  const { data } = useQuery({
+    queryKey: ["page", "header"],
+    queryFn: async () => {
+      const res = await apiFetch("/api/page-data/header");
+      return res.ok ? (((await res.json()).data?.user as HeaderUser | null) ?? null) : null;
+    },
+  });
+  return data ?? null;
+}
+
+export function Header() {
+  const user = useHeaderUser();
   return (
     <header className="material sticky top-0 z-40 border-b border-separator/70 !bg-surface/95">
       <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center gap-x-6 px-4 md:flex-nowrap md:px-6">

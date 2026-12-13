@@ -1,5 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api-client";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, Chip, Input, Label } from "@/components/ui/misc";
@@ -22,7 +23,7 @@ export function ProfileForm({
   role?: "designer" | "business";
 }) {
   const business = role === "business";
-  const router = useRouter();
+  const router = useAppRouter();
   const [form, setForm] = useState({
     full_name: "",
     handle: suggestedHandle,
@@ -43,7 +44,7 @@ export function ProfileForm({
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await fetch("/api/profile", {
+    const res = await apiFetch("/api/profile", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

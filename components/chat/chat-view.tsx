@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { motion } from "framer-motion";
 import { FileText, Paperclip, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -61,7 +62,7 @@ function MixBubble({ m }: { m: ChatMessage }) {
   async function act(kind: "open" | "again") {
     setBusy(kind);
     try {
-      const res = await fetch(`/api/mix/${m.id}/${kind}`, { method: "POST" });
+      const res = await apiFetch(`/api/mix/${m.id}/${kind}`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error?.message_uz ?? "Natija chiqmadi");
       if (kind === "open") return router.push(data.url);
@@ -140,7 +141,7 @@ export function ChatView({ conversationId, meId, initial, myWorks, canWrite = tr
   const lastAt = useRef(initial.at(-1)?.created_at ?? new Date(0).toISOString());
 
   const fetchNew = useCallback(async () => {
-    const res = await fetch(`/api/conversations/${conversationId}/messages?after=${encodeURIComponent(lastAt.current)}`);
+    const res = await apiFetch(`/api/conversations/${conversationId}/messages?after=${encodeURIComponent(lastAt.current)}`);
     if (!res.ok) return;
     const { messages: fresh } = (await res.json()) as { messages: ChatMessage[] };
     if (!fresh.length) return;
@@ -186,7 +187,7 @@ export function ChatView({ conversationId, meId, initial, myWorks, canWrite = tr
     e?.preventDefault();
     if (!text.trim() && !attach.length) return;
     setSending(true);
-    const res = await fetch(`/api/conversations/${conversationId}/messages`, {
+    const res = await apiFetch(`/api/conversations/${conversationId}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: text.trim() || undefined, work_ids: attach.length ? attach : undefined }),

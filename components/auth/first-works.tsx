@@ -1,7 +1,8 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { ImagePlus, Sparkles, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -14,7 +15,7 @@ type Slot = { file: File; url: string } | null;
 
 /** Three optional upload slots; one request uploads, analyses and publishes them, then shows the AI style summary. */
 export function FirstWorks({ next, handle }: { next: string; handle: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [slots, setSlots] = useState<Slot[]>([null, null, null]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ style_summary: StyleSummary | null; works: { title: string }[] } | null>(null);
@@ -31,7 +32,7 @@ export function FirstWorks({ next, handle }: { next: string; handle: string }) {
     setBusy(true);
     const fd = new FormData();
     for (const s of files) fd.append("files", s.file);
-    const res = await fetch("/api/onboarding/works", { method: "POST", body: fd });
+    const res = await apiFetch("/api/onboarding/works", { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return toast.error(data.error?.message_uz ?? "Yuklab bo'lmadi");

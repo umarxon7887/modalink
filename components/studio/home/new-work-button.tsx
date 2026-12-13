@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "@/components/ui/toast";
@@ -13,7 +14,7 @@ export function useCreateWork() {
     if (busy) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/works", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const res = await apiFetch("/api/works", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message_uz);
       const q = new URLSearchParams({ ...(tool ? { tool } : {}), ...(forOffer ? { for_offer: forOffer } : {}) }).toString();

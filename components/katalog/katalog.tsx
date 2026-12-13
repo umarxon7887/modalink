@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { COLOR_FAMILIES } from "@/lib/color-family";
 import { Bookmark, Sparkles, X } from "lucide-react";
 import Link from "next/link";
@@ -182,7 +183,7 @@ export function Katalog({ initial, savedIds, signedIn, curated }: { initial: Wor
     const m = opts.m ?? mode;
     const s = opts.s ?? sort;
     start(async () => {
-      const res = await fetch("/api/search", {
+      const res = await apiFetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query_uz: q, filters: f, mode: m, sort: s, ...(opts.override ? { parsed_override: opts.override } : {}) }),
@@ -227,7 +228,7 @@ export function Katalog({ initial, savedIds, signedIn, curated }: { initial: Wor
       else n.delete(w.id);
       return n;
     });
-    const res = await fetch("/api/saves", { method: on ? "POST" : "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ work_id: w.id }) });
+    const res = await apiFetch("/api/saves", { method: on ? "POST" : "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ work_id: w.id }) });
     if (!res.ok) toast.error("Saqlab bo'lmadi");
     else if (on) toast.success("Saqlandi");
   }

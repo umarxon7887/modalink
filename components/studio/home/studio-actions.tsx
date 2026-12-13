@@ -1,4 +1,5 @@
 "use client";
+import { assetUrl } from "@/lib/api-client";
 import { Plus, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ const TOOLS: Tool[] = [
 ];
 
 function Thumb({ name, alt }: { name: string; alt: string }) {
-  return <Image src={`/demo/tools/${name}.png`} alt={alt} width={360} height={360} loading="eager" className="h-full w-full rounded-[12px] bg-canvas object-contain" />;
+  return <Image src={assetUrl(`/demo/tools/${name}.png`)} alt={alt} width={360} height={360} loading="eager" className="h-full w-full rounded-[12px] bg-canvas object-contain" />;
 }
 
 export function ToolCards() {

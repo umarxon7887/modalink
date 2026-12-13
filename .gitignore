@@ -50,3 +50,4 @@ next-env.d.ts
 /.next-e2e/
 /.next-sb/
 /.data-seedcheck/
+/.next-pages/

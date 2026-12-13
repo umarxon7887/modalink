@@ -1,6 +1,7 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { Sparkles, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, Input, Label, Textarea } from "@/components/ui/misc";
@@ -13,7 +14,7 @@ const slugify = (s: string) => s.toLowerCase().replace(/[ʻʼ'`’]/g, "").repla
 
 /** /tashkilot/yangi form with "AI bilan to'ldirish" (spec §4.6). */
 export function OrgForm() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [f, setF] = useState({ name: "", slug: "", kind: "brand", city: "Toshkent", founded_year: "", size: "", website: "", description_uz: "", looking_for_uz: "" });
   const [tags, setTags] = useState<string[]>([]);
   const [seed, setSeed] = useState("");
@@ -47,7 +48,7 @@ export function OrgForm() {
       if (logo) {
         const fd = new FormData();
         fd.append("file", logo);
-        const res = await fetch(`/api/orgs/${org.id}/logo`, { method: "POST", body: fd });
+        const res = await apiFetch(`/api/orgs/${org.id}/logo`, { method: "POST", body: fd });
         if (!res.ok) toast.error((await res.json().catch(() => ({}))).error?.message_uz ?? "Logotip yuklanmadi");
       }
       router.push(`/t/${org.slug}`);

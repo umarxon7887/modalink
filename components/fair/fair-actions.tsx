@@ -1,6 +1,7 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { CalendarCheck, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { MatchBadge } from "@/components/platform/match";
 import { Button } from "@/components/ui/button";
@@ -14,12 +15,12 @@ const hhmm = (iso: string) => {
 };
 
 export function RegisterButtons({ slug, role, registered }: { slug: string; role: "designer" | "business" | null; registered: boolean }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [busy, setBusy] = useState<string | null>(null);
   async function register(r: "designer" | "business") {
     if (!role) return router.push(`/kirish?next=/yarmarka/${slug}`);
     setBusy(r);
-    const res = await fetch(`/api/events/${slug}/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: r }) });
+    const res = await apiFetch(`/api/events/${slug}/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: r }) });
     const d = await res.json().catch(() => ({}));
     setBusy(null);
     if (!res.ok) return toast.error(d.error?.message_uz ?? "Ro'yxatdan o'tib bo'lmadi");
@@ -41,7 +42,7 @@ export function RegisterButtons({ slug, role, registered }: { slug: string; role
 
 /** Spec §8 SlotPicker + "AI: shu 3 biznes bilan uchrashing" (purple frame). */
 export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [picked, setPicked] = useState<Record<string, string>>(() =>
     Object.fromEntries(recs.filter((r) => r.free_slots[0]).map((r, i) => [r.org.id, r.free_slots[Math.min(i, r.free_slots.length - 1)].id])),
   );
@@ -50,7 +51,7 @@ export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
     setBusy(true);
     let ok = 0;
     for (const slotId of Object.values(picked)) {
-      const res = await fetch(`/api/event-slots/${slotId}/book`, { method: "POST" });
+      const res = await apiFetch(`/api/event-slots/${slotId}/book`, { method: "POST" });
       const d = await res.json().catch(() => ({}));
       if (res.ok) ok++;
       else toast.error(d.error?.message_uz ?? "Band qilib bo'lmadi");
@@ -103,13 +104,13 @@ export function Recommendations({ recs }: { recs: FairRecommendation[] }) {
 }
 
 export function CancelMeeting({ slotId }: { slotId: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   return (
     <button
       type="button"
       className="text-footnote text-danger-text hover:underline"
       onClick={async () => {
-        await fetch(`/api/event-slots/${slotId}/book`, { method: "DELETE" });
+        await apiFetch(`/api/event-slots/${slotId}/book`, { method: "DELETE" });
         router.refresh();
       }}
     >

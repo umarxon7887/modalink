@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { HeaderUser } from "@/components/layout/header";
 import { creditsLeft } from "@/lib/credits";
@@ -18,13 +18,26 @@ export interface SessionUser {
   email: string | null;
 }
 
+/** `Authorization: Bearer <token>`: how the static frontend (another origin, no cookies) authenticates. */
+async function bearerToken(): Promise<string | null> {
+  try {
+    const h = (await headers()).get("authorization");
+    const m = h?.match(/^Bearer\s+(\S+)$/i);
+    return m ? m[1] : null;
+  } catch {
+    return null; // outside a request scope
+  }
+}
+
 export async function getSessionUser(): Promise<SessionUser | null> {
+  const token = await bearerToken();
   if (supabaseEnabled()) {
     const sb = await createClient();
-    const { data } = await sb.auth.getUser();
+    const { data } = token ? await sb.auth.getUser(token) : await sb.auth.getUser();
     return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
   }
   if (!localAuthAllowed()) return null;
+  if (token) return verifySession(token);
   const store = await cookies();
   return verifySession(store.get(LOCAL_COOKIE)?.value);
 }

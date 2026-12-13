@@ -1,4 +1,5 @@
 "use client";
+import { appPath } from "@/lib/api-client";
 import { MessageCircle, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,7 +27,7 @@ export function ContactDialog({ toProfileId, toName, viewerRole, label = "Bog'la
 
   if (!viewerRole)
     return (
-      <Button variant="primary" size={size} onClick={() => router.push(`/kirish?next=${encodeURIComponent(location.pathname)}`)}>
+      <Button variant="primary" size={size} onClick={() => router.push(`/kirish?next=${encodeURIComponent(appPath())}`)}>
         <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden /> {label}
       </Button>
     );

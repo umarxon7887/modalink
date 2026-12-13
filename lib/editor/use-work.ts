@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import type { VersionDTO, WorkDetailDTO } from "@/lib/data/types";
@@ -9,7 +10,7 @@ export function useWork(initial: WorkDetailDTO) {
   const { data } = useQuery<WorkDetailDTO>({
     queryKey: key,
     initialData: initial,
-    queryFn: async () => (await (await fetch(`/api/works/${initial.id}`)).json()).work,
+    queryFn: async () => (await (await apiFetch(`/api/works/${initial.id}`)).json()).work,
     staleTime: Infinity,
   });
   const work = data ?? initial;

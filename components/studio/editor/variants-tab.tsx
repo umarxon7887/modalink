@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 import { Plus, Star, Upload, Users, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export function VariantsTab({ work, result, byId, aiIndex, run, upsertVersions, 
 
   async function star(v: VersionDTO) {
     upsertVersions([{ ...v, is_starred: !v.is_starred }]);
-    const res = await fetch(`/api/versions/${v.id}`, {
+    const res = await apiFetch(`/api/versions/${v.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_starred: !v.is_starred }),

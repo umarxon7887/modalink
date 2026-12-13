@@ -1,5 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api-client";
+import { useAppRouter } from "@/components/page-data";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, Chip, Textarea } from "@/components/ui/misc";
@@ -8,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /** New post: text + up to 4 own works; "Hamkor izlayapti" switch. */
 export function Composer({ works }: { works: { id: string; title: string; cover_url: string | null }[] }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [body, setBody] = useState("");
   const [seeking, setSeeking] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -16,7 +17,7 @@ export function Composer({ works }: { works: { id: string; title: string; cover_
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const res = await fetch("/api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: seeking ? "seeking_partner" : "post", body_uz: body, work_ids: picked }) });
+    const res = await apiFetch("/api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: seeking ? "seeking_partner" : "post", body_uz: body, work_ids: picked }) });
     const d = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return toast.error(d.error?.message_uz ?? "Post joylanmadi");
@@ -57,12 +58,12 @@ export function Composer({ works }: { works: { id: string; title: string; cover_
 
 /** "Tanishish" — opens a direct chat with a suggested collaborator. */
 export function MeetButton({ profileId, name }: { profileId: string; name: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   return (
     <Button
       size="sm"
       onClick={async () => {
-        const res = await fetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "direct", to_profile_id: profileId, text: `Salom, ${name.split(" ")[0]}! AI bizni hamkor sifatida tavsiya qildi — tanishamizmi?` }) });
+        const res = await apiFetch("/api/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "direct", to_profile_id: profileId, text: `Salom, ${name.split(" ")[0]}! AI bizni hamkor sifatida tavsiya qildi — tanishamizmi?` }) });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) return toast.error(d.error?.message_uz ?? "Suhbat ochilmadi");
         router.push(`/xabarlar/${d.conversation.id}`);
