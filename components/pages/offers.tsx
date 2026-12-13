@@ -11,6 +11,7 @@ import { PageData } from "@/components/page-data";
 import { MatchBadge, WhyFit } from "@/components/platform/match";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Avatar, Card } from "@/components/ui/misc";
+import { Breadcrumbs, HeroBanner } from "@/components/ui/ml";
 import { formatUzs } from "@/lib/brief-parse";
 import { OFFER_TYPE_UZ, STAGE_UZ } from "@/lib/schemas/platform";
 import { cn, formatDate } from "@/lib/utils";
@@ -100,9 +101,14 @@ export function NewOfferPage() {
   return (
     <PageData name="new-offer">
       {({ type }) => (
-        <div className="mx-auto w-full max-w-[1280px] px-4 py-8 md:px-6">
-          <h1 className="text-large-title">Taklif berish</h1>
-          <p className="mb-6 mt-2 text-body text-muted">Oddiy so&apos;z bilan yozing — AI uni dizaynerlar uchun aniq briefga aylantiradi va mos dizaynerlarni topadi.</p>
+        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-6 md:px-6">
+          <HeroBanner image="/media/hero/taklif.webp" className="min-h-[150px]" imageFrom="left-[40%]">
+            <Breadcrumbs items={[{ label: "Biznes", href: "/takliflar" }, { label: "Taklif berish" }]} />
+            <h1 className="mt-2 text-[36px] leading-[1.1] md:text-[42px]">
+              Yangi taklif <em>yaratish</em>
+            </h1>
+            <p className="mt-2 max-w-[520px] text-[15px] text-grey-1">Loyihangizni oddiy matn bilan yozing — AI uni professional brifga aylantiradi va mos dizaynerlarni topadi.</p>
+          </HeroBanner>
           <OfferComposer initialType={type} />
         </div>
       )}

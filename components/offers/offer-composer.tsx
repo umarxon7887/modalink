@@ -1,10 +1,11 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
-import { ImagePlus, Mic, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Check, ImagePlus, Mic, Users } from "lucide-react";
 import { useAppRouter } from "@/components/page-data";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, Chip, Input, Label, SegmentedControl, Textarea } from "@/components/ui/misc";
+import { Chip, Input, Label, SegmentedControl, Textarea } from "@/components/ui/misc";
+import { AIBox, EmptyState, Face, Media, Spark } from "@/components/ui/ml";
 import { toast } from "@/components/ui/toast";
 import { formatUzs } from "@/lib/brief-parse";
 import { postJson } from "@/lib/editor/api";
@@ -14,7 +15,16 @@ import { cn } from "@/lib/utils";
 /** Live designer preview (filled by /api/offers/preview-matches in stage 3). */
 export interface MatchPreview {
   count: number;
-  designers: { id: string; full_name: string; avatar_url: string | null; score: number }[];
+  designers: {
+    id: string;
+    full_name: string;
+    avatar_url: string | null;
+    score: number;
+    handle?: string;
+    city?: string | null;
+    why_uz?: string | null;
+    works?: { id: string; slug: string | null; title: string; cover_url: string | null }[];
+  }[];
 }
 
 type SpeechRecognitionLike = {
@@ -23,17 +33,6 @@ type SpeechRecognitionLike = {
   start: () => void;
   onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
 };
-
-function BriefField({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[110px_1fr] items-center gap-3 border-b border-separator/70 py-2 last:border-0">
-      <span className="text-footnote text-muted">{label}</span>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-const inputCls = "h-8 w-full rounded-[8px] border border-transparent bg-transparent px-2 text-subhead hover:border-separator focus:border-ai focus:bg-surface focus:outline-none";
 
 async function previewMatches(r: BriefResult): Promise<MatchPreview | null> {
   const res = await apiFetch("/api/offers/preview-matches", {
@@ -145,60 +144,157 @@ export function OfferComposer({ initialType = "freelance" }: { initialType?: Off
   }
 
   const b = result?.brief;
+  const tile = "rounded-[12px] bg-ivory px-3 py-2.5";
+  const tileInput = "mt-0.5 w-full bg-transparent text-[13.5px] font-bold text-ink outline-none placeholder:font-normal placeholder:text-grey-2";
+  const requirements = b
+    ? [b.deliverables_uz, b.fabric.length ? `Matolar: ${b.fabric.join(", ")}` : "Yengil, nafas oluvchi tabiiy matolar", `Joylashuv: ${b.location_uz || "kelishiladi"}`, ...Object.values(answered)].filter(Boolean)
+    : [];
   return (
-    <div className="space-y-5">
-      <SegmentedControl label="Taklif turi" value={type} onChange={setType} options={OFFER_TYPES.map((t) => ({ value: t, label: OFFER_TYPE_UZ[t] }))} className="max-w-[760px]" />
-      <div className="grid items-stretch gap-5 lg:grid-cols-2">
-        <div className="flex flex-col gap-5">
-          <Card className="flex flex-col gap-3 p-5">
-            <h2 className="text-headline">1. So&apos;rovingiz</h2>
+    <div className="grid items-start gap-5 xl:grid-cols-[1.35fr_1fr]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <section className="ml-card flex flex-col gap-3 p-5">
+          <h2 className="sans flex items-center gap-2.5 text-[17px] font-bold">
+            <span className="grid size-6 place-items-center rounded-full bg-obsidian text-[12px] text-white">1</span> G&apos;oyangizni yozing
+          </h2>
+          <SegmentedControl label="Taklif turi" value={type} onChange={setType} options={OFFER_TYPES.map((t) => ({ value: t, label: OFFER_TYPE_UZ[t] }))} />
+          <div className="relative">
             <Textarea
               aria-label="So'rovingiz"
-              rows={6}
+              rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={2000}
-              placeholder="Bahor uchun milliy naqshli 5 ta ko'ylak eskizi kerak, byudjet 3 mln so'm, 2 hafta"
+              placeholder="Yozgi mavsum uchun zamonaviy, milliy motivlardan ilhomlangan ayollar kiyimlari kapsulasi. 8–12 ta look, tabiiy matolar, byudjet 50–120 mln so'm"
+              className="pb-8"
             />
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg"
-              className="sr-only"
-              aria-label="Rasm biriktirish"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = "";
-                if (!f) return;
-                if (f.size > 6 * 1024 * 1024) return toast.error("Rasm 6 MB dan oshmasin.");
-                const r = new FileReader();
-                r.onload = () => setImage(String(r.result));
-                r.readAsDataURL(f);
-              }}
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => fileRef.current?.click()}>
-                <ImagePlus className="size-4" strokeWidth={1.75} aria-hidden /> {image ? "Rasm biriktirildi" : "Rasm biriktirish"}
+            <span className="pointer-events-none absolute bottom-2.5 right-3 text-[12px] text-grey-2">{text.length} / 2000</span>
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg"
+            className="sr-only"
+            aria-label="Rasm biriktirish"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              if (f.size > 6 * 1024 * 1024) return toast.error("Rasm 6 MB dan oshmasin.");
+              const r = new FileReader();
+              r.onload = () => setImage(String(r.result));
+              r.readAsDataURL(f);
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={() => fileRef.current?.click()}>
+              <ImagePlus className="size-4" strokeWidth={1.75} aria-hidden /> {image ? "Rasm biriktirildi" : "Rasm biriktirish"}
+            </Button>
+            {speech && (
+              <Button size="sm" onClick={listen}>
+                <Mic className="size-4" strokeWidth={1.75} aria-hidden /> Ovozli kiritish
               </Button>
-              {speech && (
-                <Button size="sm" onClick={listen}>
-                  <Mic className="size-4" strokeWidth={1.75} aria-hidden /> Ovozli kiritish
-                </Button>
-              )}
-              <Button variant="ai" className="ml-auto" onClick={makeBrief} loading={busy === "brief"} disabled={!!busy}>
-                {busy !== "brief" && <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />} Brief yaratish
-              </Button>
-            </div>
-          </Card>
+            )}
+          </div>
+          <Button variant="primary" size="lg" className="w-full" onClick={makeBrief} loading={busy === "brief"} disabled={!!busy}>
+            {busy !== "brief" && <Spark className="size-4" />} AI bilan Brief yaratish <ArrowRight className="size-4" strokeWidth={1.8} aria-hidden />
+          </Button>
+        </section>
 
-          {result && result.questions.length > 0 && (
-            <Card className="flex flex-1 flex-col gap-4 p-5" data-testid="questions">
-              <h2 className="flex items-center gap-1.5 text-headline text-ai">
-                <Sparkles className="size-4" strokeWidth={1.75} aria-hidden /> AI aniqlashtiruvchi savollar
-              </h2>
+        <section className={cn("ml-card flex flex-col p-5", !b && "border-dashed")} data-testid="brief">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="sans flex items-center gap-2.5 text-[17px] font-bold">
+              <span className="grid size-6 place-items-center rounded-full bg-obsidian text-[12px] text-white">2</span> AI tayyorlagan brif
+            </h2>
+            <span className="inline-flex h-[26px] items-center gap-1.5 rounded-pill bg-violet-soft px-2.5 text-[12px] font-bold text-violet-2">
+              <Spark className="size-3" /> AI brif
+            </span>
+          </div>
+          {busy === "brief" ? (
+            <div className="space-y-3" role="status" aria-label="Brief tayyorlanmoqda">
+              <div className="ai-shimmer h-36 rounded-[16px]" />
+              <div className="grid grid-cols-4 gap-2">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="skeleton h-14 rounded-[12px]" />
+                ))}
+              </div>
+            </div>
+          ) : b && result ? (
+            <div className="rise space-y-4">
+              <div className="aibox flex gap-4 p-4">
+                <Media src={image ?? "/media/studio/variant1.webp"} alt="" className="hidden h-32 w-24 shrink-0 rounded-[12px] sm:block" sizes="96px" />
+                <div className="min-w-0 flex-1">
+                  <p className="serif text-[13px] text-grey-1">Loyiha brifi:</p>
+                  <input aria-label="Taklif nomi" className="serif w-full bg-transparent text-[22px] leading-tight outline-none" value={b.title_uz} onChange={(e) => setBrief({ title_uz: e.target.value })} />
+                  <textarea aria-label="Tavsif" rows={2} className="mt-1 w-full resize-none bg-transparent text-[13px] text-grey-1 outline-none" value={b.description_uz} onChange={(e) => setBrief({ description_uz: e.target.value })} />
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {["#527763", "#E8DDC8", "#B76E50", "#7654C4"].map((c) => (
+                      <span key={c} className="size-5 rounded-md" style={{ background: c }} aria-hidden />
+                    ))}
+                    {result.tags_uz.style.concat(result.tags_uz.season).map((t) => (
+                      <span key={t} className="rounded-pill bg-white/80 px-2 py-0.5 text-[12px] font-semibold">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                <label className={tile}>
+                  <span className="text-[12px] text-grey-1">Kategoriya</span>
+                  <input aria-label="Kiyim turi" className={tileInput} value={b.garment_type} onChange={(e) => setBrief({ garment_type: e.target.value })} />
+                </label>
+                <label className={tile}>
+                  <span className="text-[12px] text-grey-1">Hajm</span>
+                  <textarea aria-label="Natija" rows={1} className={cn(tileInput, "resize-none")} value={b.deliverables_uz} onChange={(e) => setBrief({ deliverables_uz: e.target.value })} />
+                </label>
+                <label className={tile}>
+                  <span className="text-[12px] text-grey-1">Byudjet</span>
+                  <input aria-label="Byudjet (so'm)" type="number" min={0} step={100000} className={tileInput} value={b.budget_uzs ?? ""} placeholder="so'raladi" onChange={(e) => setBrief({ budget_uzs: e.target.value ? Number(e.target.value) : null })} />
+                  <span className="block text-[11.5px] text-grey-1" data-testid="budget-label">
+                    {formatUzs(b.budget_uzs)}
+                  </span>
+                </label>
+                <label className={tile}>
+                  <span className="text-[12px] text-grey-1">Muddat</span>
+                  <input aria-label="Muddat" type="date" className={tileInput} value={b.deadline ?? ""} onChange={(e) => setBrief({ deadline: e.target.value || null })} />
+                </label>
+                <label className={cn(tile, "col-span-2")}>
+                  <span className="text-[12px] text-grey-1">Mato</span>
+                  <input aria-label="Mato" className={tileInput} value={b.fabric.join(", ")} placeholder="—" onChange={(e) => setBrief({ fabric: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} />
+                </label>
+                <label className={cn(tile, "col-span-2")}>
+                  <span className="text-[12px] text-grey-1">Joylashuv · {OFFER_TYPE_UZ[type]}</span>
+                  <input aria-label="Joylashuv" className={tileInput} value={b.location_uz} onChange={(e) => setBrief({ location_uz: e.target.value })} />
+                </label>
+              </div>
+              <div>
+                <p className="eyebrow">Asosiy talablar</p>
+                <ul className="mt-2 space-y-1.5">
+                  {requirements.map((r) => (
+                    <li key={r} className="flex items-start gap-2 text-[13.5px]">
+                      <Check className="mt-0.5 size-4 shrink-0 text-sage" strokeWidth={2} aria-hidden /> {r}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-violet-soft text-violet">
+                <Spark className="size-5" />
+              </span>
+              <p className="serif text-[20px]">Brif shu yerda paydo bo&apos;ladi</p>
+              <p className="max-w-[360px] text-[13px] text-grey-1">G&apos;oyangizni oddiy so&apos;z bilan yozing — AI uni kategoriya, byudjet va muddatli professional brifga aylantiradi.</p>
+            </div>
+          )}
+        </section>
+
+        {result && result.questions.length > 0 && (
+          <AIBox title="AI aniqlashtiruvchi savollar" data-testid="questions">
+            <div className="mt-3 space-y-4">
               {result.questions.map((q) => (
                 <div key={q.id} role="group" aria-label={q.question_uz}>
-                  <p className="mb-2 text-subhead font-medium">{q.question_uz}</p>
+                  <p className="mb-2 text-[13.5px] font-semibold">{q.question_uz}</p>
                   <div className="flex flex-wrap gap-2">
                     {q.options_uz.map((o) => (
                       <Chip key={o} selected={answered[q.id] === o} tone="ai" disabled={busy === "refine"} onClick={() => answer(q, o)}>
@@ -208,128 +304,97 @@ export function OfferComposer({ initialType = "freelance" }: { initialType?: Off
                   </div>
                 </div>
               ))}
-            </Card>
-          )}
+            </div>
+          </AIBox>
+        )}
+
+        {b && type === "contest" && (
+          <section className="ml-card grid gap-3 p-5 sm:grid-cols-2">
+            <h2 className="sans text-[16px] font-bold sm:col-span-2">Tanlov sozlamalari</h2>
+            <div>
+              <Label htmlFor="prize">Sovrin</Label>
+              <Input id="prize" value={contest.prize_uz} onChange={(e) => setContest({ ...contest, prize_uz: e.target.value })} placeholder="5 mln so'm + amaliyot" />
+            </div>
+            <div>
+              <Label htmlFor="close">Topshirish muddati</Label>
+              <Input id="close" type="date" value={contest.close} onChange={(e) => setContest({ ...contest, close: e.target.value })} />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="judge">
+                Hakamlar / ommaviy ovoz: {contest.judge}% / {100 - contest.judge}%
+              </Label>
+              <input id="judge" type="range" min={0} max={100} step={10} value={contest.judge} onChange={(e) => setContest({ ...contest, judge: Number(e.target.value) })} className="w-full accent-violet" />
+            </div>
+          </section>
+        )}
+      </div>
+
+      <section className="ml-card flex flex-col gap-4 p-5 xl:sticky xl:top-5" aria-labelledby="mos-h">
+        <div>
+          <h2 id="mos-h" className="sans flex items-center gap-2.5 text-[17px] font-bold">
+            <span className="grid size-6 place-items-center rounded-full bg-obsidian text-[12px] text-white">3</span> Sizga mos dizaynerlar
+          </h2>
+          <p className="mt-1 flex items-center gap-1.5 text-[12.5px] text-grey-1">
+            <Spark className="size-3.5 text-violet" /> AI brifingiz asosida tanlandi · &ldquo;nega mos&rdquo; bilan
+          </p>
         </div>
-
-        <div className="flex flex-col gap-5">
-          <Card className={cn("flex flex-col border p-5", b ? "border-ai/40" : "border-dashed border-separator")} data-testid="brief">
-            <h2 className="mb-2 flex items-center gap-1.5 text-headline text-ai">
-              <Sparkles className="size-4" strokeWidth={1.75} aria-hidden /> 2. AI tayyorlagan brief
-            </h2>
-            {busy === "brief" ? (
-              <div className="ai-shimmer h-64 rounded-[12px]" role="status" aria-label="Brief tayyorlanmoqda" />
-            ) : b ? (
-              <div>
-                <BriefField label="Nomi">
-                  <input aria-label="Taklif nomi" className={cn(inputCls, "font-semibold")} value={b.title_uz} onChange={(e) => setBrief({ title_uz: e.target.value })} />
-                </BriefField>
-                <BriefField label="Turi">
-                  <span className="px-2 text-subhead">{OFFER_TYPE_UZ[type]}</span>
-                </BriefField>
-                <BriefField label="Natija">
-                  <textarea aria-label="Natija" rows={2} className={cn(inputCls, "h-auto py-1")} value={b.deliverables_uz} onChange={(e) => setBrief({ deliverables_uz: e.target.value })} />
-                </BriefField>
-                <BriefField label="Kiyim turi">
-                  <input aria-label="Kiyim turi" className={inputCls} value={b.garment_type} onChange={(e) => setBrief({ garment_type: e.target.value })} />
-                </BriefField>
-                <BriefField label="Mato">
-                  <input
-                    aria-label="Mato"
-                    className={inputCls}
-                    value={b.fabric.join(", ")}
-                    placeholder="—"
-                    onChange={(e) => setBrief({ fabric: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })}
-                  />
-                </BriefField>
-                <BriefField label="Muddat">
-                  <input aria-label="Muddat" type="date" className={inputCls} value={b.deadline ?? ""} onChange={(e) => setBrief({ deadline: e.target.value || null })} />
-                </BriefField>
-                <BriefField label="Byudjet">
-                  <div className="flex items-center gap-2">
-                    <input
-                      aria-label="Byudjet (so'm)"
-                      type="number"
-                      min={0}
-                      step={100000}
-                      className={inputCls}
-                      value={b.budget_uzs ?? ""}
-                      placeholder="so'raladi"
-                      onChange={(e) => setBrief({ budget_uzs: e.target.value ? Number(e.target.value) : null })}
-                    />
-                    <span className="shrink-0 text-footnote text-muted" data-testid="budget-label">{formatUzs(b.budget_uzs)}</span>
-                  </div>
-                </BriefField>
-                <BriefField label="Joylashuv">
-                  <input aria-label="Joylashuv" className={inputCls} value={b.location_uz} onChange={(e) => setBrief({ location_uz: e.target.value })} />
-                </BriefField>
-                <BriefField label="Uslub">
-                  <div className="flex flex-wrap gap-1 px-2">
-                    {result.tags_uz.style.concat(result.tags_uz.season).map((t) => (
-                      <span key={t} className="rounded-full bg-black/[0.06] px-2 py-0.5 text-footnote">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </BriefField>
-                <BriefField label="Tavsif">
-                  <textarea aria-label="Tavsif" rows={3} className={cn(inputCls, "h-auto py-1")} value={b.description_uz} onChange={(e) => setBrief({ description_uz: e.target.value })} />
-                </BriefField>
-              </div>
-            ) : (
-              <p className="py-10 text-center text-subhead text-muted">Chapda so&apos;rovingizni yozing va &ldquo;Brief yaratish&rdquo;ni bosing.</p>
-            )}
-          </Card>
-
-          {b && type === "contest" && (
-            <Card className="grid gap-3 p-5 sm:grid-cols-2">
-              <h2 className="text-headline sm:col-span-2">Tanlov sozlamalari</h2>
-              <div>
-                <Label htmlFor="prize">Sovrin</Label>
-                <Input id="prize" value={contest.prize_uz} onChange={(e) => setContest({ ...contest, prize_uz: e.target.value })} placeholder="5 mln so'm + amaliyot" />
-              </div>
-              <div>
-                <Label htmlFor="close">Topshirish muddati</Label>
-                <Input id="close" type="date" value={contest.close} onChange={(e) => setContest({ ...contest, close: e.target.value })} />
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="judge">
-                  Hakamlar / ommaviy ovoz: {contest.judge}% / {100 - contest.judge}%
-                </Label>
-                <input id="judge" type="range" min={0} max={100} step={10} value={contest.judge} onChange={(e) => setContest({ ...contest, judge: Number(e.target.value) })} className="w-full accent-ink" />
-              </div>
-            </Card>
-          )}
-
-          {b && (
-            <Card className="flex items-center gap-3 border border-success/40 p-4" data-testid="match-preview">
-              <Users className="size-5 shrink-0 text-ink" strokeWidth={1.75} aria-hidden />
+        {b ? (
+          <>
+            <div className="aibox flex items-center gap-3 p-3.5" data-testid="match-preview">
+              <Users className="size-5 shrink-0 text-violet" strokeWidth={1.75} aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="text-subhead font-semibold">{matches ? `AI ${matches.count} ta mos dizayner topdi` : "Mos dizaynerlar hisoblanmoqda…"}</p>
-                <p className="text-footnote text-muted">E&apos;lon qilinganda ularga bildirishnoma boradi.</p>
+                <p className="text-[13.5px] font-bold">{matches ? `AI ${matches.count} ta mos dizayner topdi` : "Mos dizaynerlar hisoblanmoqda…"}</p>
+                <p className="text-[12px] text-grey-1">E&apos;lon qilinganda ularga bildirishnoma boradi.</p>
               </div>
-              <div className="flex -space-x-2" aria-hidden>
-                {matches?.designers.slice(0, 5).map((d) => (
-                  <span key={d.id} className="inline-flex size-8 items-center justify-center rounded-full border-2 border-surface bg-ink text-[13px] font-semibold text-white">
-                    {d.full_name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
-                  </span>
+            </div>
+            {matches ? (
+              <ul className="stagger flex flex-col gap-3">
+                {matches.designers.slice(0, 3).map((d) => (
+                  <li key={d.id} className="ml-card lift p-3.5">
+                    <div className="flex items-center gap-3">
+                      <Face name={d.full_name} src={d.avatar_url} size={44} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-bold">{d.full_name}</p>
+                        <p className="truncate text-[12px] text-grey-1">{d.city ?? "O'zbekiston"}</p>
+                        <span className="mt-1 inline-flex rounded-pill bg-violet-soft px-2 text-[12px] font-bold text-violet-2">{d.score}% mos</span>
+                      </div>
+                      {d.handle && (
+                        <a href={`/d/${d.handle}`} target="_blank" rel="noopener" className="btn-violet btn-lift rounded-[10px] bg-violet px-3 py-1.5 text-[12.5px] font-bold text-white">
+                          Profil
+                        </a>
+                      )}
+                    </div>
+                    {d.works && d.works.length > 0 && (
+                      <div className="mt-3 grid grid-cols-3 gap-1.5">
+                        {d.works.map((w) => (
+                          <Media key={w.id} src={w.cover_url} alt={w.title} className="h-16 rounded-[8px]" sizes="120px" />
+                        ))}
+                      </div>
+                    )}
+                    <p className="mt-2 text-[12px] text-violet-2">✳ Nega mos: {d.why_uz ?? "uslubi va ishlari brifdagi teglar bilan mos keladi"}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="space-y-3">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton h-32 rounded-[16px]" />
                 ))}
               </div>
-            </Card>
-          )}
-
-          {b && (
-            <div className="mt-auto flex flex-wrap justify-end gap-2">
-              <Button onClick={() => save(false)} loading={busy === "draft"} disabled={!!busy}>
+            )}
+            <div className="grid grid-cols-[1fr_1.7fr] gap-2">
+              <Button size="lg" onClick={() => save(false)} loading={busy === "draft"} disabled={!!busy}>
                 Qoralama
               </Button>
               <Button variant="primary" size="lg" onClick={() => save(true)} loading={busy === "publish"} disabled={!!busy}>
                 Taklifni e&apos;lon qilish — bepul
               </Button>
             </div>
-          )}
-        </div>
-      </div>
+          </>
+        ) : (
+          <EmptyState title="Dizaynerlar shu yerda" text="Brif tayyor bo'lgach, AI eng mos dizaynerlarni mini-portfolio va sababi bilan ko'rsatadi." image="/media/hero/taklif.webp" className="border-dashed" />
+        )}
+      </section>
     </div>
   );
 }

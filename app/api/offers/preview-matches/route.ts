@@ -10,6 +10,16 @@ export const POST = handle(async (req: Request) => {
   const matches = await matchesForBrief(profile, brief, tags, false);
   return Response.json({
     count: matches.length,
-    designers: matches.map((m) => ({ id: m.designer.id, full_name: m.designer.full_name, avatar_url: m.designer.avatar_url, score: m.score })),
+    designers: matches.map((m) => ({
+      id: m.designer.id,
+      full_name: m.designer.full_name,
+      avatar_url: m.designer.avatar_url,
+      score: m.score,
+      // design v2 composer: mini-portfolio + "nega mos" reason per designer
+      handle: m.designer.handle,
+      city: m.designer.city,
+      why_uz: m.why_uz,
+      works: m.works.slice(0, 3).map((w) => ({ id: w.id, slug: w.slug, title: w.title, cover_url: w.cover_url })),
+    })),
   });
 });
