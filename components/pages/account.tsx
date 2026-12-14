@@ -292,11 +292,11 @@ export function StudioPage() {
                   <EmptyState title="Hali loyiha yo'q" text="Birinchi eskizingizni yuklang yoki shablondan boshlab chizing." image="/media/studio/eskiz.webp" action={<NewWorkButton label="Eskiz yuklash" size="md" />} />
                 )}
               </div>
-              <div className="rounded-card bg-sage p-6 text-white">
+              <div className="rounded-card bg-sage-2 p-6 text-white">
                 <p className="flex items-center gap-2 text-[14px] font-bold">
                   <Spark className="size-4" /> AI uslub xulosasi
                 </p>
-                <p className="mt-3 text-[14px] leading-relaxed text-white/90">
+                <p className="mt-3 text-[14px] leading-relaxed text-white">
                   {styles.length ? (
                     <>
                       Dizaynlaringizda <b className="text-white">&ldquo;{styles[0]}&rdquo;</b> uslubi yaqqol ko&apos;rinmoqda.
@@ -307,7 +307,7 @@ export function StudioPage() {
                 </p>
                 <div className="mt-6 flex flex-wrap gap-1.5">
                   {(styles.length ? styles : ["Ikat", "Minimalizm", "Kundalik"]).slice(0, 4).map((s) => (
-                    <span key={s} className="rounded-pill bg-white/15 px-2.5 py-1 text-[12px] font-semibold capitalize">
+                    <span key={s} className="rounded-pill bg-black/25 px-2.5 py-1 text-[12px] font-semibold capitalize text-white">
                       {s}
                     </span>
                   ))}

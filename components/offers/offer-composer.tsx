@@ -167,7 +167,7 @@ export function OfferComposer({ initialType = "freelance" }: { initialType?: Off
               placeholder="Yozgi mavsum uchun zamonaviy, milliy motivlardan ilhomlangan ayollar kiyimlari kapsulasi. 8–12 ta look, tabiiy matolar, byudjet 50–120 mln so'm"
               className="pb-8"
             />
-            <span className="pointer-events-none absolute bottom-2.5 right-3 text-[12px] text-grey-2">{text.length} / 2000</span>
+            <span className="pointer-events-none absolute bottom-2.5 right-3 text-[12px] text-grey-1">{text.length} / 2000</span>
           </div>
           <input
             ref={fileRef}

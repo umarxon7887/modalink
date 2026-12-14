@@ -385,7 +385,7 @@ export function PageHeader({ title, sub, eyebrow, right, className }: { title: R
   );
 }
 
-const TONES = ["#B76E50", "#527763", "#7654C4", "#8A6A4F", "#3E6FA3", "#9C5A7A"];
+const TONES = ["#9A5438", "#486A57", "#6443B3", "#765840", "#355F8C", "#8A4B6A"];
 /** Avatar: photo (next/image for /media) or tinted initials. */
 export function Face({ name, src, size = 36, className }: { name: string; src?: string | null; size?: number; className?: string }) {
   const initials = name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();

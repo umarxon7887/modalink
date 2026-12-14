@@ -96,7 +96,7 @@ export function ToolCards({ stylePct = 92 }: { stylePct?: number }) {
         <button type="button" disabled={busy} onClick={() => create("fabric")} className="btn-lift inline-flex h-[34px] items-center gap-2 rounded-[10px] border border-line bg-white px-3 text-[13px] font-bold">
           <Shirt className="size-4" strokeWidth={1.7} aria-hidden /> Mato almashtirish
         </button>
-        <span className={cn("inline-flex h-[34px] items-center gap-2 rounded-[10px] border border-dashed border-line px-3 text-[13px] font-semibold text-grey-2")}>Moodboard — tez orada</span>
+        <span className={cn("inline-flex h-[34px] items-center gap-2 rounded-[10px] border border-dashed border-line px-3 text-[13px] font-semibold text-grey-1")}>Moodboard — tez orada</span>
       </div>
     </div>
   );
