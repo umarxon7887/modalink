@@ -232,6 +232,8 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey || el.closest("[role=dialog]")) return;
       const k = e.key.toLowerCase();
+      // the brush prompt autofocuses on switch; keep the shortcut letter from being typed into it
+      if ((k === "b" && result) || k === "p" || k === "e") e.preventDefault();
       if (k === "b" && result) st.set({ tool: st.tool === "brush" ? "pen" : "brush", compare: false });
       else if (k === "p") st.set({ tool: "pen" });
       else if (k === "e") st.set({ tool: "eraser" });
@@ -266,7 +268,8 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
   ];
 
   return (
-    <div className="page-rise flex min-h-[calc(100dvh-110px)] w-full flex-col gap-4">
+    // lg+: pinned to the viewport so a long side panel scrolls inside itself instead of pushing the canvas off screen
+    <div className="page-rise flex min-h-[calc(100dvh-110px)] w-full flex-col gap-4 lg:h-[calc(100dvh-110px)] lg:min-h-[640px]">
       <TopBar title={title} onTitle={setTitle} status={work.status} onShare={onShare} onPublish={() => setPublishOpen(true)} canPublish={!!result} saving={s.sketchDirty} />
 
       <ol className="ml-card grid grid-cols-2 gap-2 p-2.5 lg:grid-cols-4" aria-label="Bosqichlar">
