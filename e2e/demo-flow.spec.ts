@@ -27,7 +27,7 @@ test("demo chain: sign up → render → variants → brush → advisor → publ
 
   // 1. sign up, profile, land on /studio (AC1)
   await signUp(page, "Dilfuza Demo", "dilfuza-demo");
-  await expect(page.getByRole("heading", { name: /Salom, Dilfuza/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Xush kelibsiz, Dilfuza/ })).toBeVisible();
   await expect(page.getByText("Hali ish yo'q. Birinchi eskizingizni yuklang")).toBeVisible();
   await a11y(page);
 

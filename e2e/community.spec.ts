@@ -55,8 +55,8 @@ test("stage 7b: idea room — join, chat, shared Studio project", async ({ page 
   await page.waitForURL(/\/studio$/);
   await page.goto("/hamjamiyat/xonalar");
   await page.getByRole("link", { name: /milliy-naqsh/ }).click();
-  await expect(page.getByText("Pin qilingan moodboard")).toBeVisible();
-  await page.getByRole("button", { name: "Xonaga qo'shilish" }).click();
+  await expect(page.getByRole("heading", { name: "Moodboard" })).toBeVisible();
+  await page.getByRole("button", { name: "Xonaga qo'shilish" }).first().click();
   await expect(page.getByTestId("messages")).toContainText("adras qoldiqlaridan");
   await page.getByLabel("Xabar matni").fill("Salom hammaga! Men ham adras bilan ishlayman.");
   await page.getByRole("button", { name: "Yuborish" }).click();

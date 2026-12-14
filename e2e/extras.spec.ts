@@ -35,7 +35,7 @@ test("extras: AI Mixer in an idea room — blend, another variant, open in Studi
   await signUp(page, "Mixer Sinov", "mixer-sinov");
   await page.waitForURL(/\/studio$/);
   await page.goto("/hamjamiyat/xonalar/eko-moda");
-  await page.getByRole("button", { name: "Xonaga qo'shilish" }).click();
+  await page.getByRole("button", { name: "Xonaga qo'shilish" }).first().click();
   const boxes = page.getByRole("checkbox", { name: /^Mixer:/ });
   // the checkbox is visually hidden; the picture (its label) is what people click
   await boxes.nth(0).locator("xpath=..").click();
@@ -72,6 +72,7 @@ test("extras: AI price advice for a service", async ({ page }) => {
 test("extras: Katalog colour filter, view counting, server PDF portfolio", async ({ page, request }) => {
   const errors = guard(page);
   await page.goto("/katalog");
+  await page.getByRole("button", { name: "Rang" }).click();
   const rang = page.getByRole("group", { name: "Rang" });
   await expect(rang.getByRole("button", { name: "Ko'k" })).toBeVisible();
   const search = page.waitForResponse((r) => r.url().includes("/api/search") && r.request().method() === "POST");

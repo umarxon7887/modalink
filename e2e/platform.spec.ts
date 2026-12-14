@@ -186,7 +186,8 @@ test("stage 6: profile owner adds a service, favourite work and education; other
   await dlg.getByLabel("Ta'lim va tajriba").fill("Namangan muhandislik-texnologiya instituti, 2026.");
   await dlg.getByRole("button", { name: "Saqlash" }).click();
   await expect(page.getByTestId("services")).toContainText("Eskizdan tech packgacha");
-  await expect(page.getByTestId("services")).toContainText("1,5 mln so'm · 5 kun");
+  await expect(page.getByTestId("services")).toContainText("1,5 mln so'm");
+  await expect(page.getByTestId("services")).toContainText("5 kun");
   await expect(page.getByTestId("favorite-work")).toContainText("Yalpiz rangni yozgi zig'irda");
   await a11y(page);
 
@@ -224,7 +225,7 @@ test("stage 3: Katalog shows percent and 'nega mos' for the top results; designe
   await expect(page.getByTestId("designer-card").first()).toBeVisible();
   await expect(page.getByTestId("designer-card").first().getByText("Nega mos")).toBeVisible();
   // remove an understood chip → results update without a new AI parse
-  await page.getByRole("tab", { name: "Ishlar" }).click();
+  await page.getByRole("tab", { name: "Loyihalar" }).click();
   await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");
   await page.getByTestId("understood").getByRole("button").first().click();
   await expect(page.locator("[aria-busy]").first()).toHaveAttribute("aria-busy", "false");

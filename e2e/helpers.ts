@@ -10,6 +10,14 @@ export function guard(page: Page) {
 }
 
 export async function a11y(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations === 1)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(
