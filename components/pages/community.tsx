@@ -282,7 +282,7 @@ function RoomView({ slug, room, memberCount, viewer, joined, messages, pinnedWor
   const membersCard = (
     <div className="ml-card p-5">
       <h3 className="text-[17px]">
-        Ishtirokchilar <span className="text-grey-2">{memberCount}</span>
+        Ishtirokchilar <span className="text-grey-1">{memberCount}</span>
       </h3>
       <ul className="mt-3 space-y-3">
         {members.slice(0, 5).map((m, i) => (

@@ -192,31 +192,31 @@ function WorkView({ work, owner, versions, more, similar, viewer, saved }: PageD
             </p>
           )}
           {work.description && <p className="mt-4 max-w-[600px] text-[14.5px] leading-relaxed text-grey-1">{work.description}</p>}
-          <dl className="mt-5 grid max-w-[600px] grid-cols-3 gap-4">
-            <div className="flex gap-2.5">
+          <ul className="mt-5 grid max-w-[600px] grid-cols-3 gap-4">
+            <li className="flex gap-2.5">
               <Layers className="mt-0.5 size-5 shrink-0" strokeWidth={1.6} aria-hidden />
               <div>
-                <dt className="text-[13.5px] font-bold">{kind}</dt>
-                <dd className="text-[12.5px] text-grey-1">{gallery.length} obraz</dd>
+                <p className="text-[13.5px] font-bold">{kind}</p>
+                <p className="text-[12.5px] text-grey-1">{gallery.length} obraz</p>
               </div>
-            </div>
-            <div className="flex gap-2.5">
+            </li>
+            <li className="flex gap-2.5">
               <CalendarDays className="mt-0.5 size-5 shrink-0" strokeWidth={1.6} aria-hidden />
               <div>
-                <dt className="text-[13.5px] font-bold">
+                <p className="text-[13.5px] font-bold">
                   {tags?.season[0] ? tags.season[0][0].toUpperCase() + tags.season[0].slice(1) : "Mavsum"} {year + 1}
-                </dt>
-                <dd className="text-[12.5px] text-grey-1">Mavsum</dd>
+                </p>
+                <p className="text-[12.5px] text-grey-1">Mavsum</p>
               </div>
-            </div>
-            <div className="flex gap-2.5">
+            </li>
+            <li className="flex gap-2.5">
               <Leaf className="mt-0.5 size-5 shrink-0" strokeWidth={1.6} aria-hidden />
               <div>
-                <dt className="text-[13.5px] font-bold">Barqaror moda</dt>
-                <dd className="text-[12.5px] text-grey-1">{fabrics.length ? fabrics.join(", ") : "Tabiiy materiallar"}</dd>
+                <p className="text-[13.5px] font-bold">Barqaror moda</p>
+                <p className="text-[12.5px] text-grey-1">{fabrics.length ? fabrics.join(", ") : "Tabiiy materiallar"}</p>
               </div>
-            </div>
-          </dl>
+            </li>
+          </ul>
 
           <h2 className="mt-7 text-[22px]">Ish jarayoni: eskizdan tayyor mahsulotgacha</h2>
           <ol className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
@@ -385,7 +385,7 @@ function WorkView({ work, owner, versions, more, similar, viewer, saved }: PageD
           </div>
         </section>
       )}
-      <p className="text-center text-[12.5px] text-grey-2">ModaLink Studio&apos;da yaratilgan</p>
+      <p className="text-center text-[12.5px] text-grey-1">ModaLink Studio&apos;da yaratilgan</p>
     </article>
   );
 }
@@ -900,7 +900,7 @@ function OrgView({ org, news, isMember, viewer, ownerId, followed, followers, of
             <div className="ml-card p-5">
               <div className="mb-3 flex items-baseline justify-between">
                 <h3 className="text-[17px]">
-                  Ochiq takliflar <span className="ml-1 text-grey-2">{open.length}</span>
+                  Ochiq takliflar <span className="ml-1 text-grey-1">{open.length}</span>
                 </h3>
                 <button type="button" onClick={() => setTab("takliflar")} className="text-[12.5px] font-bold text-violet-2 hover:underline">
                   Barchasi →

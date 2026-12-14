@@ -210,7 +210,7 @@ export function ChatView({ conversationId, meId, initial, myWorks, canWrite = tr
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite" aria-label="Xabarlar" data-testid="messages">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite" aria-label="Xabarlar" tabIndex={0} data-testid="messages">
         {messages.length === 0 && <p className="py-10 text-center text-[13.5px] text-grey-1">Hali xabar yo&apos;q. Birinchi bo&apos;lib yozing.</p>}
         {messages.map((m) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
