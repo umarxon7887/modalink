@@ -41,6 +41,9 @@ export async function signUp(page: Page, name: string, handle: string, role: "de
     // Onboarding step 3 "3 ta ishingizni yuklang" is optional (spec §4.1).
     await page.waitForURL(/profil\/ishlar/);
     await page.getByRole("link", { name: "Hozircha o'tkazib yuborish" }).click();
+  } else {
+    // wait for the profile to be saved before the test fires API calls that need it
+    await page.waitForURL((u) => !u.pathname.startsWith("/profil/yangi"));
   }
 }
 

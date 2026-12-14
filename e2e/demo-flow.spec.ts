@@ -95,12 +95,13 @@ test("demo chain: sign up → render → variants → brush → advisor → publ
   await page.waitForURL(/\/w\//);
   const projectUrl = page.url();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await page.getByText(/^Studio tarixi:/).click();
   await expect(page.getByText("1. Eskiz")).toBeVisible();
   await expect(page.getByText("2. AI render")).toBeVisible();
   await a11y(page);
 
   // profile style summary updated
-  await page.getByRole("link", { name: /Dilfuza Demo/ }).click();
+  await page.getByRole("link", { name: "Dilfuza Demo", exact: true }).click();
   await expect(page.getByTestId("style-summary")).toContainText(/minimalizm 100%/i);
 
   // 8. Katalog search (AC10): new work in the top 3, here the first

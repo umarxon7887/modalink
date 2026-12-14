@@ -62,6 +62,7 @@ test("stage 7b: idea room — join, chat, shared Studio project", async ({ page 
   await page.getByRole("button", { name: "Yuborish" }).click();
   await expect(page.getByTestId("messages")).toContainText("Men ham adras bilan ishlayman");
   await a11y(page);
+  await page.getByRole("button", { name: "Birgalikda loyiha" }).click();
   await page.getByRole("button", { name: "Loyiha yaratish" }).click();
   await page.waitForURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByLabel("Ish nomi")).toHaveValue("Birgalikdagi kapsula");
