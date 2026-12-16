@@ -5,6 +5,7 @@ import "server-only";
  * Served by GET /api/page-data/[name].
  */
 import type { ChatMessage } from "@/components/chat/chat-view";
+import { isDemoMode } from "@/lib/ai/config";
 import { buildResponses } from "@/lib/applications";
 import { conversationsFor } from "@/lib/chat";
 import { hydrateMessages } from "@/lib/chat-hydrate";
@@ -13,6 +14,7 @@ import { getRepo } from "@/lib/data";
 import { toVersionDTOs, toWorkCards, toWorkDetail } from "@/lib/data/dto";
 import { getCurrentProfile, getHeaderUser, getSessionUser } from "@/lib/data/session";
 import type { Application, Profile } from "@/lib/data/types";
+import { supabaseEnabled } from "@/lib/supabase/env";
 import { recommendBusinesses } from "@/lib/fair-service";
 import { curated } from "@/lib/katalog";
 import { withOrgs } from "@/lib/offers";
@@ -181,7 +183,8 @@ const org = async (q: PageQuery) => {
 
 const signIn = async (q: PageQuery) => {
   if (await getSessionUser()) return go(safeNext(q.next) ?? "/studio");
-  return ok({ stats: await getRepo().countPlatform() });
+  const quickEmail = process.env.NODE_ENV === "development" && !supabaseEnabled() ? process.env.LOCAL_QUICK_EMAIL : undefined;
+  return ok({ stats: await getRepo().countPlatform(), quickEmail });
 };
 
 const newProfile = async (q: PageQuery) => {
@@ -222,6 +225,18 @@ const newOrg = async () => {
 };
 
 // ---------- studio ----------
+
+const ideas = async (q: PageQuery) => {
+  const me = await needProfile("/studio/goya");
+  if (isResult(me)) return me;
+  const repo = getRepo();
+  const works = (await repo.listWorksByOwner(me.id)).filter(w => w.owner_id === me.id && w.status === "draft");
+  const versions = await repo.listVersionsByIds(works.flatMap(w => w.cover_version_id ? [w.cover_version_id] : []));
+  const ids = new Set(versions.filter(v => v.params?.idea).map(v => v.work_id));
+  const drafts = works.filter(w => ids.has(w.id)).map(({ id, title }) => ({ id, title }));
+  const selected = works.find(w => w.id === q.work && ids.has(w.id));
+  return ok({ demo: isDemoMode(), drafts, detail: selected ? await toWorkDetail(selected) : null });
+};
 
 const studio = async (q: PageQuery) => {
   const profile = await needProfile("/studio");
@@ -500,6 +515,7 @@ export const LOADERS = {
   "first-works": firstWorks,
   "new-org": newOrg,
   studio,
+  ideas,
   editor,
   messages,
   chat,

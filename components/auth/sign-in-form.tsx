@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card, Input, Label } from "@/components/ui/misc";
 import { createClient } from "@/lib/supabase/client";
 
-export function SignInForm({ supabase, next, demoEmail }: { supabase: boolean; next: string; demoEmail?: string }) {
+export function SignInForm({ supabase, next, demoEmail, quickEmail }: { supabase: boolean; next: string; demoEmail?: string; quickEmail?: string }) {
   const router = useAppRouter();
   const qc = useQueryClient();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(quickEmail ?? "");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +49,16 @@ export function SignInForm({ supabase, next, demoEmail }: { supabase: boolean; n
     const sb = createClient();
     await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: siteUrl(`/auth/confirm/?next=${encodeURIComponent(next)}`) } });
   }
+
+  if (quickEmail && !supabase)
+    return (
+      <form onSubmit={submit} className="mb-5">
+        <Button type="submit" variant="primary" size="lg" loading={busy}>
+          {quickEmail.split("@")[0]} bilan tez kirish
+        </Button>
+        {error && <p className="mt-2 text-footnote text-danger-text" role="alert">{error}</p>}
+      </form>
+    );
 
   if (sent)
     return (

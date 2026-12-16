@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1825 -456 923 923" role="img" aria-label="Andoza">
+<title>Andoza — Tasma</title>
+<defs>
+  <linearGradient id="left" x1="0" y1="1" x2=".85" y2="0">
+    <stop stop-color="#4c2b94"/><stop offset=".29" stop-color="#936de3"/><stop offset=".72" stop-color="#7654c4"/><stop offset="1" stop-color="#4a2b8b"/>
+  </linearGradient>
+  <linearGradient id="right" x1="0" y1="0" x2=".45" y2="1">
+    <stop stop-color="#9774e4"/><stop offset=".48" stop-color="#6137b1"/><stop offset=".76" stop-color="#36196e"/><stop offset="1" stop-color="#6842ae"/>
+  </linearGradient>
+  <linearGradient id="silk" x1="0" y1=".7" x2="1" y2=".3">
+    <stop stop-color="#502994"/><stop offset=".36" stop-color="#8057d2"/><stop offset=".78" stop-color="#ae8aef"/><stop offset="1" stop-color="#8861da"/>
+  </linearGradient>
+</defs>
+<g transform="translate(-1780 -384)">
+  <path fill="url(#left)" d="M0 778 327 29Q339 0 369 0H485L218 625Z"/>
+  <path fill="url(#right)" d="M343 8Q352 0 369 0H466Q502 0 514 32L833 778H638L368 37Q358 11 343 8Z"/>
+  <path fill="#341861" d="M539 508 734 546 754 593Q685 625 583 627Z"/>
+  <path fill="url(#silk)" d="M0 778 57 647Q72 615 117 598C300 527 482 530 666 388L734 546C537 668 227 639 0 778Z"/>
+</g>
+</svg>

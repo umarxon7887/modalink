@@ -47,7 +47,7 @@ export function Editor({ initial, startTool, forOffer = null }: { initial: WorkD
   const [titleDraft, setTitle] = useState<string | null>(null);
   const title = titleDraft ?? work.title;
   const [bgUrl, setBgUrl] = useState<string | null>(sketch?.image_url ?? null);
-  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(startTool === "publish" && !!result);
   const centerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(420);
   const credits = useHeaderUser()?.creditsLeft ?? 20;

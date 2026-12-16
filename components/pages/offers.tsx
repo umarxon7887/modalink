@@ -167,7 +167,7 @@ export function OfferPage() {
         const acceptedCount = responses ? responses.filter((r) => r.application.stage === "selected").length : 0;
         return (
           <div className="page-rise mx-auto flex w-full max-w-[1280px] flex-col gap-6">
-            <title>{`${offer.title_uz} · ModaLink`}</title>
+            <title>{`${offer.title_uz} · Andoza`}</title>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <Breadcrumbs items={[{ label: "Biznes", href: "/takliflar" }, { label: "Takliflar", href: "/takliflar" }, { label: offer.title_uz }]} />

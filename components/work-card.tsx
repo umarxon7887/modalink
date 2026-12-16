@@ -1,5 +1,5 @@
 "use client";
-import { Eye, Heart, MoreHorizontal } from "lucide-react";
+import { ArrowUpRight, Eye, Heart, PenLine } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/misc";
 import { Face, Media, Pill, Spark } from "@/components/ui/ml";
@@ -115,26 +115,37 @@ export function WorkTile({
   );
 }
 
-/** Studio / owner card: cover, title, status pill, last edit (prototype 05 "Mening ishlarim"). */
-export function WorkCard({ work, href }: { work: WorkCardDTO; href: string }) {
+/** Large preview for the latest project, compact rows for the work library. */
+export function WorkCard({ work, href, compact }: { work: WorkCardDTO; href: string; compact?: boolean }) {
+  const published = work.status === "published";
   return (
-    <Link href={href} className="ml-card lift group block overflow-hidden">
-      <div className="zoom-img relative aspect-[4/3]">
+    <Link href={href} className={cn("group flex min-w-0 rounded-xl focus-visible:outline-violet", compact ? "items-center gap-3 py-3 hover:bg-ivory" : "flex-col gap-4")}>
+      <div className={cn("zoom-img relative overflow-hidden", compact ? "size-14 shrink-0 rounded-[10px]" : "h-44 rounded-xl")}>
         {work.cover_url ? (
-          <Media src={work.cover_url} alt={work.title} className="absolute inset-0" sizes="(max-width: 768px) 50vw, 25vw" position="center 25%" />
+          <Media src={work.cover_url} alt="" className="absolute inset-0" sizes={compact ? "56px" : "(max-width: 1023px) 90vw, 30vw"} position="center 25%" />
         ) : (
-          <div className="flex h-full items-center justify-center bg-ivory-2 text-[13px] text-grey-1">Eskiz yo&apos;q</div>
+          <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#f6f2fc] bg-[radial-gradient(#ddd2f1_1px,transparent_1px)] bg-size-[14px_14px] text-violet-2">
+            <span className={cn("grid place-items-center rounded-full bg-white shadow-sm", compact ? "size-8" : "size-12")}>
+              <PenLine className={compact ? "size-4" : "size-6"} strokeWidth={1.6} aria-hidden />
+            </span>
+            {!compact && <span className="text-[13px] font-semibold">Eskiz yo&apos;q</span>}
+          </div>
         )}
-        <Badge tone={work.status === "published" ? "published" : "draft"} className="absolute left-2.5 top-2.5 shadow-card">
-          {work.status === "published" ? "Nashr qilingan" : "Qoralama"}
-        </Badge>
+        {!compact && (
+          <Badge tone={published ? "published" : "draft"} className="absolute left-3 top-3">
+            {published ? "Nashr qilingan" : "Qoralama"}
+          </Badge>
+        )}
       </div>
-      <div className="flex items-start justify-between gap-2 px-3.5 py-3">
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="truncate text-[14px] font-bold">{work.title}</h3>
-          <p className="mt-0.5 text-[12.5px] text-grey-1">{timeAgoUz(work.updated_at)}</p>
+          <h3 className={cn("truncate group-hover:text-violet-2", compact ? "text-sm" : "text-base")}>{work.title}</h3>
+          <p className="mt-1 text-xs text-grey-1">
+            {compact && <span className={published ? "text-sage-2" : "text-terracotta-2"}>{published ? "Nashr qilingan" : "Qoralama"} · </span>}
+            {timeAgoUz(work.updated_at)}
+          </p>
         </div>
-        <MoreHorizontal className="mt-0.5 size-4 shrink-0 text-grey-2" aria-hidden />
+        <ArrowUpRight className="size-[18px] shrink-0 text-grey-1 group-hover:text-violet" aria-hidden />
       </div>
     </Link>
   );

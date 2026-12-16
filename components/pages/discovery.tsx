@@ -127,7 +127,7 @@ function WorkView({ work, owner, versions, more, similar, viewer, saved }: PageD
 
   return (
     <article className="page-rise flex flex-col gap-6">
-      <title>{`${work.title} · ModaLink`}</title>
+      <title>{`${work.title} · Andoza`}</title>
       <ViewBeacon workId={work.id} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Breadcrumbs home items={[{ label: "Katalog", href: "/katalog" }, { label: "Ishlar", href: "/katalog" }, { label: `"${work.title}"` }]} />
@@ -322,7 +322,7 @@ function WorkView({ work, owner, versions, more, similar, viewer, saved }: PageD
             ))}
           </ul>
         </div>
-        <AIBox title="AI tahlili" right={<Pill tone="white" size="sm">ModaLink AI</Pill>}>
+        <AIBox title="AI tahlili" right={<Pill tone="white" size="sm">Andoza AI</Pill>}>
           <ul className="mt-3 space-y-2 text-[13.5px]">
             <li className="flex gap-2">
               {check}
@@ -385,7 +385,7 @@ function WorkView({ work, owner, versions, more, similar, viewer, saved }: PageD
           </div>
         </section>
       )}
-      <p className="text-center text-[12.5px] text-grey-1">ModaLink Studio&apos;da yaratilgan</p>
+      <p className="text-center text-[12.5px] text-grey-1">Andoza Studio&apos;da yaratilgan</p>
     </article>
   );
 }
@@ -510,7 +510,7 @@ function DesignerView({ profile, tab, viewer, works, followed, selectedCount, co
 
   return (
     <div className="page-rise flex flex-col gap-6">
-      <title>{`${profile.full_name} · ModaLink`}</title>
+      <title>{`${profile.full_name} · Andoza`}</title>
       <section className="relative isolate overflow-hidden rounded-card border border-line bg-white">
         <div className="kb absolute inset-y-0 left-[28%] right-0 -z-10">
           <Media src="/media/hero/profil-banner.webp" alt="" className="h-full w-full" sizes="75vw" priority />
@@ -812,7 +812,7 @@ function OrgView({ org, news, isMember, viewer, ownerId, followed, followers, of
 
   return (
     <div className="page-rise flex flex-col gap-6">
-      <title>{`${org.name} · ModaLink`}</title>
+      <title>{`${org.name} · Andoza`}</title>
       <section className="on-dark relative isolate overflow-hidden rounded-card bg-obsidian text-white">
         <div className="kb absolute inset-y-0 left-[30%] right-0 -z-10">
           <Media src="/media/hero/kompaniya.webp" alt="" className="h-full w-full" sizes="75vw" priority />

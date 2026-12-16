@@ -93,7 +93,7 @@ export function FairPage() {
         const cd = countdownParts(event.starts_at);
         return (
           <div className="page-rise mx-auto flex w-full max-w-[1280px] flex-col gap-6">
-            <title>{`${event.title_uz} · ModaLink`}</title>
+            <title>{`${event.title_uz} · Andoza`}</title>
 
             <HeroBanner tone="dark" image={event.cover_path ?? "/media/hero/yarmarka.webp"} imageFrom="left-[28%]" className="min-h-[260px]">
               <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">

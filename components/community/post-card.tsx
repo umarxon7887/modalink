@@ -129,7 +129,7 @@ export function PostCard({ post, meId }: { post: PostDTO; meId: string | null })
             )
           )}
           <p className="text-[12.5px] text-grey-1">
-            {post.kind === "news" ? "ModaLink" : "Moda dizayneri"}
+            {post.kind === "news" ? "Andoza" : "Moda dizayneri"}
             {post.author?.city ? ` · ${post.author.city}` : ""} · {timeAgoUz(post.created_at)}
           </p>
         </div>

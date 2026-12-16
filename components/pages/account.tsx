@@ -1,6 +1,6 @@
 "use client";
 /** Client views: sign-in/onboarding, Studio home, editor, lessons (formerly server pages). */
-import { ArrowLeft, ArrowRight, BookOpen, Globe, Sparkles, Trophy, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Clock3, FolderOpen, Globe, Sparkles, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -15,7 +15,7 @@ import { AiIdeaButton, NewWorkButton, ToolCards } from "@/components/studio/home
 import { useHeaderUser } from "@/components/layout/header";
 import { Logo } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { CountUp, EmptyState, HeroBanner, Media, ProgressBar, SectionHeader, Segmented, Spark } from "@/components/ui/ml";
+import { CountUp, EmptyState, HeroBanner, Media, ProgressBar, SectionHeader, Spark } from "@/components/ui/ml";
 import { WorkCard } from "@/components/work-card";
 import { cn } from "@/lib/utils";
 import { LESSONS } from "@/lib/lessons";
@@ -54,7 +54,7 @@ const PITCH = [
 
 export function Pitch({ stats }: { stats?: { works: number; designers: number; orgs: number } }) {
   return (
-    <section aria-label="ModaLink haqida" className="page-rise flex flex-col justify-center">
+    <section aria-label="Andoza haqida" className="page-rise flex flex-col justify-center">
       <p className="text-[11.5px] font-bold tracking-[0.16em] text-terracotta">AI × FASHION × IMKONIYAT</p>
       <h1 className="mt-4 text-[46px] leading-[1.06] md:text-[56px]">
         Rezyume emas — <em>ishlaringiz gapirsin.</em>
@@ -99,7 +99,7 @@ export function Pitch({ stats }: { stats?: { works: number; designers: number; o
 export function SignInPage() {
   return (
     <PageData name="sign-in">
-      {({ stats }, sp) => {
+      {({ stats, quickEmail }, sp) => {
         const next = sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : null;
         const rol = sp.rol === "biznes" ? "business" : sp.rol === "dizayner" ? "designer" : null;
         const q = (r: string) => `/kirish?rol=${r}${next ? `&next=${encodeURIComponent(next)}` : ""}`;
@@ -125,11 +125,12 @@ export function SignInPage() {
                       </Link>
                     </>
                   ) : (
-                    "ModaLink'da o'z yo'lingizni tanlang — keyin ham almashtirish mumkin."
+                    "Andozada o'z yo'lingizni tanlang — keyin ham almashtirish mumkin."
                   )}
                 </p>
                 {!rol ? (
                   <>
+                    {quickEmail && <SignInForm supabase={false} next={after} quickEmail={quickEmail} />}
                     <div className="stagger grid gap-4 sm:grid-cols-2">
                       <RoleCard role="designer" href={q("dizayner")} selected />
                       <RoleCard role="business" href={q("biznes")} />
@@ -279,67 +280,78 @@ export function StudioPage() {
               <ToolCards stylePct={styles.length ? 92 : 0} />
             </section>
 
-            <section className="grid gap-5 xl:grid-cols-[1fr_370px]" aria-labelledby="recent-h">
-              <div>
-                <SectionHeader id="recent-h" title="So'nggi loyihalar" />
+            <div className="grid items-stretch gap-5 lg:grid-cols-3">
+              <section aria-labelledby="recent-h" className="ml-card min-w-0 p-5">
+                <h2 id="recent-h" className="mb-5 flex items-center gap-2.5 text-[21px] leading-tight">
+                  <Clock3 className="size-5 shrink-0 text-violet" strokeWidth={1.7} aria-hidden />
+                  So&apos;nggi loyihalar
+                </h2>
                 {recent.length ? (
-                  <div className="stagger grid gap-4 sm:grid-cols-3">
+                  <div className="divide-y divide-line">
                     {recent.map((w) => (
-                      <WorkCard key={w.id} work={w} href={`/studio/${w.id}`} />
+                      <WorkCard key={w.id} work={w} href={`/studio/${w.id}`} compact={recent.length > 1} />
                     ))}
                   </div>
                 ) : (
-                  <EmptyState title="Hali loyiha yo'q" text="Birinchi eskizingizni yuklang yoki shablondan boshlab chizing." image="/media/studio/eskiz.webp" action={<NewWorkButton label="Eskiz yuklash" size="md" />} />
+                  <EmptyState className="border-0 px-0 py-2" title="Hali loyiha yo'q" text="Birinchi eskizingizni yuklang yoki shablondan boshlab chizing." image="/media/studio/eskiz.webp" action={<NewWorkButton label="Eskiz yuklash" size="md" />} />
                 )}
-              </div>
-              <div className="rounded-card bg-sage-2 p-6 text-white">
-                <p className="flex items-center gap-2 text-[14px] font-bold">
-                  <Spark className="size-4" /> AI uslub xulosasi
-                </p>
-                <p className="mt-3 text-[14px] leading-relaxed text-white">
+              </section>
+
+              <section aria-labelledby="works-h" className="ml-card flex min-w-0 flex-col p-5">
+                <h2 id="works-h" className="mb-5 flex items-center gap-2.5 text-[21px] leading-tight">
+                  <FolderOpen className="size-5 shrink-0 text-violet" strokeWidth={1.7} aria-hidden />
+                  Mening ishlarim
+                  <span className="sans ml-auto rounded-pill bg-violet-soft px-2.5 py-1 text-xs font-bold text-violet-2">{works.length}</span>
+                </h2>
+                <select
+                  aria-label="Ishlar filtri"
+                  className="mb-1 h-10 w-full cursor-pointer rounded-button border border-line bg-ivory px-3 text-[13px] font-semibold focus-visible:outline-violet"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value as typeof filter)}
+                >
+                  {PROJECT_TABS.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label} ({t.value === "all" ? works.length : works.filter((w) => w.status === t.value).length})
+                    </option>
+                  ))}
+                </select>
+                {shown.length ? (
+                  <div className="max-h-48 divide-y divide-line overflow-y-auto">
+                    {shown.map((w) => (
+                      <WorkCard key={w.id} work={w} href={`/studio/${w.id}`} compact />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="my-auto py-6 text-center text-sm text-grey-1">
+                    {works.length ? "Bu filtrda ish yo'q" : "Hali ish yo'q. Birinchi eskizingizni yuklang."}
+                  </p>
+                )}
+                <div className="mt-auto pt-4">
+                  <NewWorkButton label="Ish qo'shish" size="md" variant="secondary" className="w-full border-violet-line bg-violet-soft text-violet-2 hover:bg-violet-line" />
+                </div>
+              </section>
+
+              <section aria-labelledby="style-h" className="relative isolate min-w-0 overflow-hidden rounded-card bg-sage-2 p-5 pb-32 text-white">
+                <Media src="/media/moodboard/2.webp" alt="" sizes="(max-width: 1023px) 90vw, 30vw" className="absolute inset-x-0 bottom-0 -z-10 h-44 [mask-image:linear-gradient(transparent,black_75%)]" />
+                <h2 id="style-h" className="mb-5 flex items-center gap-2.5 text-[21px] leading-tight">
+                  <Spark className="size-5" /> AI uslub xulosasi
+                </h2>
+                <p className="text-[14px] leading-relaxed">
                   {styles.length ? (
-                    <>
-                      Dizaynlaringizda <b className="text-white">&ldquo;{styles[0]}&rdquo;</b> uslubi yaqqol ko&apos;rinmoqda.
-                    </>
+                    <>Dizaynlaringizda <b>&ldquo;{styles[0]}&rdquo;</b> uslubi yaqqol ko&apos;rinmoqda.</>
                   ) : (
                     "3 ta ishni AI render qiling — AI uslubingizni aniqlab, shu yerda xulosa beradi."
                   )}
                 </p>
-                <div className="mt-6 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex flex-wrap gap-1.5">
                   {(styles.length ? styles : ["Ikat", "Minimalizm", "Kundalik"]).slice(0, 4).map((s) => (
-                    <span key={s} className="rounded-pill bg-black/25 px-2.5 py-1 text-[12px] font-semibold capitalize text-white">
+                    <span key={s} className="rounded-pill border border-white/25 bg-black/15 px-2.5 py-1 text-xs font-semibold capitalize">
                       {s}
                     </span>
                   ))}
                 </div>
-              </div>
-            </section>
-
-            <section aria-labelledby="works-h">
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <h2 id="works-h" className="text-[22px]">
-                  Mening ishlarim
-                </h2>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Segmented
-                    label="Ishlar filtri"
-                    value={filter}
-                    onChange={setFilter}
-                    options={PROJECT_TABS.map((t) => ({ value: t.value, label: `${t.label} ${t.value === "all" ? works.length : works.filter((w) => w.status === t.value).length}` }))}
-                  />
-                  <NewWorkButton label="Ish qo'shish" size="md" variant="secondary" />
-                </div>
-              </div>
-              {shown.length ? (
-                <div className="stagger grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-                  {shown.map((w) => (
-                    <WorkCard key={w.id} work={w} href={`/studio/${w.id}`} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState title={works.length ? "Bu filtrda ish yo'q" : "Hali ish yo'q. Birinchi eskizingizni yuklang"} text="Eskiz yuklang yoki shablondan boshlab chizing." image="/media/studio/eskiz.webp" action={<NewWorkButton label="Eskiz yuklash" size="md" />} />
-              )}
-            </section>
+              </section>
+            </div>
 
             <section aria-labelledby="learn-h">
               <SectionHeader id="learn-h" title="O'rganish" />
@@ -397,7 +409,7 @@ export function LessonPage() {
   if (!l) return <NotFoundView />;
   return (
     <article className="page-rise mx-auto w-full max-w-[720px] py-4">
-      <title>{`${l.title} · ModaLink`}</title>
+      <title>{`${l.title} · Andoza`}</title>
       <Link href="/studio" className="inline-flex items-center gap-1 text-[13px] font-semibold text-violet-2">
         <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden /> Studio
       </Link>

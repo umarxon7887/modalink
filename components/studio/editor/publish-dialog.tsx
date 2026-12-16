@@ -24,6 +24,7 @@ const KIND: Record<string, string> = { sketch: "Eskiz", render: "Render", varian
 function defaultStory(work: WorkDetailDTO): string[] {
   const vs = work.versions;
   const current = vs.find((v) => v.id === work.current_version_id);
+  if (current?.params?.idea) return [current.id];
   const out: string[] = [];
   const sketch = [...vs].reverse().find((v) => v.kind === "sketch");
   if (sketch) out.push(sketch.id);

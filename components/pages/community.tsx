@@ -393,7 +393,7 @@ function RoomView({ slug, room, memberCount, viewer, joined, messages, pinnedWor
 
   return (
     <div className="page-rise flex flex-col gap-5">
-      <title>{`# ${slug} · ModaLink`}</title>
+      <title>{`# ${slug} · Andoza`}</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <Breadcrumbs items={[{ label: "Hamjamiyat", href: "/hamjamiyat" }, { label: "G'oya xonalari", href: "/hamjamiyat/xonalar" }, { label: title }]} />
@@ -602,7 +602,7 @@ function ContestView(d: PageDataOf<"contest">) {
 
   return (
     <div className="page-rise flex flex-col gap-5">
-      <title>{`${offer.title_uz} · ModaLink`}</title>
+      <title>{`${offer.title_uz} · Andoza`}</title>
       <section className="on-dark relative isolate overflow-hidden rounded-card bg-obsidian text-white" aria-labelledby="contest-h" data-testid="contest-hero">
         <div className="kb absolute inset-y-0 left-[38%] right-0 -z-10">
           <Media src="/media/hero/tanlov.webp" alt="" className="h-full w-full" sizes="70vw" priority />

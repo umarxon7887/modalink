@@ -1,10 +1,10 @@
 "use client";
-import { ArrowRight, ChevronDown, ImageIcon, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowRight, ChevronDown, SlidersHorizontal, Star, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { DesignerCard } from "@/components/designer-card";
-import { Breadcrumbs, EmptyState, Face, Media, Spark } from "@/components/ui/ml";
+import { EmptyState, Face, Media, Spark } from "@/components/ui/ml";
 import { SegmentedControl } from "@/components/ui/misc";
 import { toast } from "@/components/ui/toast";
 import { WorkTile, WorkTileSkeleton } from "@/components/work-card";
@@ -41,8 +41,6 @@ const STYLES = [
   { v: "romantic", l: "Romantik" }, { v: "avant-garde", l: "Avangard" }, { v: "oversize", l: "Oversize" }, { v: "resort", l: "Resort" },
   { v: "streetwear", l: "Ko'cha uslubi" }, { v: "eco", l: "Eko" },
 ];
-const POPULAR = ["Ikat motivlari", "Kapsula kolleksiya", "Ekologik moda", "Ipak", "Gender-neytral", "Upcycling"];
-const PLACEHOLDERS = ["Bahor uchun zamonaviy milliy uslubdagi ayollar kiyimi, tabiiy mato", "Ikat naqshli oversize erkaklar kurtkasi", "Toshkentdagi ishga tayyor aksessuar dizaynerlari"];
 const SORTS: { v: Sort; l: string }[] = [
   { v: "for_me", l: "Tavsiya etilgan" },
   { v: "new", l: "Yangi" },
@@ -50,36 +48,6 @@ const SORTS: { v: Sort; l: string }[] = [
   { v: "views", l: "Ko'p ko'rilgan" },
 ];
 const PAGE = 16;
-
-/** Typewriter placeholder for the AI search box (pauses while the user types; static under reduced motion). */
-function useTypewriter(active: boolean) {
-  const [text, setText] = useState(`"${PLACEHOLDERS[0]}"`);
-  useEffect(() => {
-    if (!active || window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("shot")) return;
-    let pi = 0;
-    let ci = 0;
-    let del = false;
-    let t: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const s = PLACEHOLDERS[pi];
-      setText(`"${s.slice(0, ci)}${ci < s.length ? "|" : '"'}`);
-      if (!del && ci < s.length) ci++;
-      else if (!del) {
-        del = true;
-        t = setTimeout(tick, 2200);
-        return;
-      } else if (ci > 0) ci = Math.max(0, ci - 3);
-      else {
-        del = false;
-        pi = (pi + 1) % PLACEHOLDERS.length;
-      }
-      t = setTimeout(tick, del ? 18 : 42);
-    };
-    t = setTimeout(tick, 600);
-    return () => clearTimeout(t);
-  }, [active]);
-  return text;
-}
 
 /** Filter dropdown: pill trigger + popover of options (multi for city, single otherwise). */
 function FilterMenu({ label, items, isOn, onPick, count }: { label: string; items: { v: string | number; l: string; hex?: string }[]; isOn: (v: string | number) => boolean; onPick: (v: string | number) => void; count: number }) {
@@ -229,7 +197,7 @@ export function Katalog({
   initialQuery?: string;
 }) {
   const router = useRouter();
-  const [query, setQuery] = useState(initialQuery);
+  const query = initialQuery;
   const [filters, setFilters] = useState<Filters>({});
   const [mode, setMode] = useState<"works" | "designers">("works");
   const [sort, setSort] = useState<Sort>(signedIn ? "for_me" : "new");
@@ -238,17 +206,14 @@ export function Katalog({
   const [saved, setSaved] = useState(new Set(savedIds));
   const [understood, setUnderstood] = useState<Understood | null>(null);
   const [shown, setShown] = useState(PAGE);
-  const [advanced, setAdvanced] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [pending, start] = useTransition();
-  const [focused, setFocused] = useState(false);
-  const typed = useTypewriter(!query && !focused);
 
   function search(opts: { q?: string; f?: Filters; m?: typeof mode; s?: Sort; override?: Understood | null } = {}) {
     const q = opts.q ?? query;
     const f = opts.f ?? filters;
     const m = opts.m ?? mode;
     const s = opts.s ?? sort;
-    setShown(PAGE);
     start(async () => {
       const res = await apiFetch("/api/search", {
         method: "POST",
@@ -257,6 +222,7 @@ export function Katalog({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return toast.error(data.error?.message_uz ?? "Qidiruv ishlamadi. Qaytadan urinib ko'ring.");
+      setShown(PAGE);
       if (m === "designers") setDesigners(data.designers);
       else setWorks(data.works);
       setUnderstood(q || opts.override ? data.understood : null);
@@ -276,7 +242,6 @@ export function Katalog({
   useEffect(() => {
     if (initialQuery === lastQ.current) return;
     lastQ.current = initialQuery;
-    setQuery(initialQuery);
     search({ q: initialQuery });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery]);
@@ -339,115 +304,75 @@ export function Katalog({
     <div className="page-rise flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Breadcrumbs items={[{ label: "Katalog" }]} />
-          <h1 className="mt-1 text-[38px] leading-[1.1] md:text-[44px]">Katalog</h1>
+          <h1 className="text-[38px] leading-[1.1] md:text-[44px]">Katalog</h1>
           <p className="mt-1.5 text-[15px] text-grey-1">Yosh dizaynerlar, noyob kolleksiyalar va ilhomlantiruvchi moda loyihalari bir joyda.</p>
         </div>
-        <SegmentedControl
-          label="Ko'rinish"
-          value={mode}
-          onChange={(m) => {
-            setMode(m);
-            search({ m });
-          }}
-          options={[
-            { value: "works", label: "Loyihalar" },
-            { value: "designers", label: "Dizaynerlar" },
-          ]}
-          className="w-[236px]"
-        />
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-3">
+          <SegmentedControl
+            label="Ko'rinish"
+            value={mode}
+            onChange={(m) => {
+              setMode(m);
+              search({ m });
+            }}
+            options={[
+              { value: "works", label: "Loyihalar" },
+              { value: "designers", label: "Dizaynerlar" },
+            ]}
+            className="flex-1 sm:w-[236px] sm:flex-none max-[380px]:[&_button]:px-1 max-[380px]:[&_button]:text-xs"
+          />
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((a) => !a)}
+            className="btn-lift inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[11px] bg-obsidian px-2.5 text-[13px] sm:px-4 font-bold text-white"
+          >
+            <SlidersHorizontal className="hidden size-4 min-[400px]:block" strokeWidth={1.8} aria-hidden /> Filtrlar
+            {activeFilters > 0 && <span className="rounded-full bg-violet px-1.5 text-[11px]">{activeFilters}</span>}
+          </button>
+        </div>
       </header>
 
-      <div className="space-y-3">
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            search();
-          }}
-          className="flex items-center gap-3 rounded-[16px] border border-violet-line bg-white py-2 pl-4 pr-2 shadow-[0_0_0_4px_rgba(238,232,250,.6)] transition-shadow focus-within:shadow-[0_0_0_5px_var(--color-violet-soft)]"
-        >
-          <Spark className="size-5 text-violet" />
-          <input
-            aria-label="AI qidiruv"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            placeholder={focused ? "Dizayner, ish yoki uslubni so'z bilan yozing…" : typed}
-            className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-grey-1"
-          />
-          <span className="hidden size-9 place-items-center rounded-[10px] text-grey-1 sm:grid" title="Rasm bilan qidirish — tez orada" aria-hidden>
-            <ImageIcon className="size-[18px]" strokeWidth={1.7} />
+      {understood && (
+        <div className="flex flex-wrap items-center gap-2" aria-live="polite" data-testid="understood">
+          <span className="inline-flex items-center gap-1.5 text-[13.5px]">
+            <Spark className="size-3.5 text-violet" /> AI so&apos;rovingizga <strong>{count}</strong> ta mos {mode === "works" ? "ish" : "dizayner"} topdi
           </span>
-          <button type="submit" className="btn-violet btn-lift inline-flex h-[42px] items-center gap-2 rounded-[12px] bg-violet px-[18px] text-[14px] font-bold text-white" disabled={pending}>
-            <Spark className="size-4" spin={pending} /> AI bilan qidirish
-          </button>
-        </form>
-        <div className="scrollbar-none flex items-center gap-2 overflow-x-auto">
-          <span className="shrink-0 text-[12.5px] text-grey-1">Mashhur so&apos;rovlar:</span>
-          {POPULAR.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => {
-                setQuery(p);
-                search({ q: p });
-              }}
-              className={cn("shrink-0 rounded-pill px-3 py-1 text-[12.5px] font-semibold transition-colors", query === p ? "bg-violet text-white" : "bg-violet-soft text-violet-2 hover:bg-[#e4dbf7]")}
-            >
-              {p}
-            </button>
+          {understood.keywords_en.map((k) => (
+            <span key={k} className="inline-flex h-7 items-center gap-1 rounded-pill bg-violet-soft pl-2.5 pr-1 text-[12.5px] font-semibold text-violet-2">
+              {kwLabel(k)}
+              <button type="button" aria-label={`"${kwLabel(k)}" ni olib tashlash`} onClick={() => removeUnderstood("kw", k)} className="rounded-full p-0.5 hover:bg-violet/10">
+                <X className="size-3" strokeWidth={2} />
+              </button>
+            </span>
+          ))}
+          {(understood.filters.city ?? []).map((c) => (
+            <span key={c} className="inline-flex h-7 items-center gap-1 rounded-pill bg-violet-soft pl-2.5 pr-1 text-[12.5px] font-semibold text-violet-2">
+              shahar: {c}
+              <button type="button" aria-label={`"${c}" shahrini olib tashlash`} onClick={() => removeUnderstood("city", c)} className="rounded-full p-0.5 hover:bg-violet/10">
+                <X className="size-3" strokeWidth={2} />
+              </button>
+            </span>
           ))}
         </div>
-        {understood && (
-          <div className="flex flex-wrap items-center gap-2" aria-live="polite" data-testid="understood">
-            <span className="inline-flex items-center gap-1.5 text-[13.5px]">
-              <Spark className="size-3.5 text-violet" /> AI so&apos;rovingizga <strong>{count}</strong> ta mos {mode === "works" ? "ish" : "dizayner"} topdi
-            </span>
-            {understood.keywords_en.map((k) => (
-              <span key={k} className="inline-flex h-7 items-center gap-1 rounded-pill bg-violet-soft pl-2.5 pr-1 text-[12.5px] font-semibold text-violet-2">
-                {kwLabel(k)}
-                <button type="button" aria-label={`"${kwLabel(k)}" ni olib tashlash`} onClick={() => removeUnderstood("kw", k)} className="rounded-full p-0.5 hover:bg-violet/10">
-                  <X className="size-3" strokeWidth={2} />
-                </button>
-              </span>
-            ))}
-            {(understood.filters.city ?? []).map((c) => (
-              <span key={c} className="inline-flex h-7 items-center gap-1 rounded-pill bg-violet-soft pl-2.5 pr-1 text-[12.5px] font-semibold text-violet-2">
-                shahar: {c}
-                <button type="button" aria-label={`"${c}" shahrini olib tashlash`} onClick={() => removeUnderstood("city", c)} className="rounded-full p-0.5 hover:bg-violet/10">
-                  <X className="size-3" strokeWidth={2} />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
 
-      <div className="relative z-20 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          aria-expanded={advanced}
-          onClick={() => setAdvanced((a) => !a)}
-          className="btn-lift inline-flex h-[38px] items-center gap-2 rounded-[11px] bg-obsidian px-4 text-[13.5px] font-bold text-white"
-        >
-          <SlidersHorizontal className="size-4" strokeWidth={1.8} aria-hidden /> Filtrlar
-          {activeFilters > 0 && <span className="rounded-full bg-violet px-1.5 text-[11px]">{activeFilters}</span>}
-        </button>
-        {groups.map((g) => (
-          <FilterMenu key={g.key} label={g.label} items={g.items} isOn={isOn(g.key)} onPick={(v) => toggle(g.key, v)} count={g.items.filter((it) => isOn(g.key)(it.v)).length} />
-        ))}
-        <label className="ml-auto inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-pill bg-sage-soft px-3 text-[12.5px] font-bold text-sage-2">
-          <input type="checkbox" className="peer sr-only" checked={!!filters.ready} onChange={() => toggle("ready", true)} />
-          <span className="ready-dot size-[7px] rounded-full bg-sage" aria-hidden />
-          Faqat ishga tayyorlar
-          <span className="ml-0.5 flex h-4 w-7 items-center rounded-full bg-white px-0.5 transition-colors peer-checked:bg-sage peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-violet" aria-hidden>
-            <span className={cn("size-3 rounded-full bg-sage transition-transform", filters.ready && "translate-x-3 bg-white")} />
-          </span>
-        </label>
-      </div>
-      {advanced && (
+      {filtersOpen && (
+        <div className="relative z-20 flex flex-wrap items-center gap-2.5">
+          {groups.map((g) => (
+            <FilterMenu key={g.key} label={g.label} items={g.items} isOn={isOn(g.key)} onPick={(v) => toggle(g.key, v)} count={g.items.filter((it) => isOn(g.key)(it.v)).length} />
+          ))}
+          <label className="ml-auto inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-pill bg-sage-soft px-3 text-[12.5px] font-bold text-sage-2">
+            <input type="checkbox" className="peer sr-only" checked={!!filters.ready} onChange={() => toggle("ready", true)} />
+            <span className="ready-dot size-[7px] rounded-full bg-sage" aria-hidden />
+            Faqat ishga tayyorlar
+            <span className="ml-0.5 flex h-4 w-7 items-center rounded-full bg-white px-0.5 transition-colors peer-checked:bg-sage peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-violet" aria-hidden>
+              <span className={cn("size-3 rounded-full bg-sage transition-transform", filters.ready && "translate-x-3 bg-white")} />
+            </span>
+          </label>
+        </div>
+      )}
+      {filtersOpen && (
         <div className="rise ml-card flex flex-wrap items-center gap-2 p-4" role="group" aria-label="Tajriba">
           <span className="mr-1 text-[12.5px] font-bold text-grey-1">Tajriba:</span>
           {[2026, 2025, 2024].map((y) => (
@@ -557,9 +482,9 @@ export function Katalog({
               <button
                 type="button"
                 onClick={() => {
-                  setQuery("");
                   setFilters({});
-                  search({ q: "", f: {} });
+                  if (query) router.replace("/katalog");
+                  else search({ f: {} });
                 }}
                 className="btn-lift h-[42px] rounded-button bg-obsidian px-5 text-[14px] font-bold text-white"
               >

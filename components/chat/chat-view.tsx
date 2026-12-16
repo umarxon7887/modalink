@@ -99,7 +99,7 @@ export function MessageBubble({ m, mine }: { m: ChatMessage; mine: boolean }) {
     return (
       <div className="aibox max-w-[92%] p-3.5" data-testid="ai-message">
         <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-violet-2">
-          <Spark className="size-3.5 text-violet" /> ModaLink AI · {time(m.created_at)}
+          <Spark className="size-3.5 text-violet" /> Andoza AI · {time(m.created_at)}
         </p>
         {m.body && <p className="mt-1 text-[13px] text-ink">{m.body}</p>}
       </div>

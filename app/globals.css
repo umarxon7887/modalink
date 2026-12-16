@@ -122,7 +122,6 @@ h1 em, h2 em, .serif em, .accent { font-style: italic; color: var(--color-violet
 .lift:hover .zoom-img img, .zoom-img:hover img, .group:hover .zoom-img img { transform: scale(1.045); }
 .kb img, img.kb { animation: kb 9s ease-out both; }
 .spark-spin { animation: var(--animate-spin-slow); }
-.logo-spin { animation: var(--animate-spin-slower); }
 .ready-dot { animation: var(--animate-pulse-ready); }
 .bar-grow { animation: grow 1.4s var(--ease-out-soft) both; }
 .glow { animation: glow 2.4s ease-in-out infinite; }

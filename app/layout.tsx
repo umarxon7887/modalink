@@ -8,7 +8,7 @@ const manrope = Manrope({ subsets: ["latin", "cyrillic"], weight: ["400", "500",
 const playfair = Playfair_Display({ subsets: ["latin", "cyrillic"], weight: ["500", "600"], style: ["normal", "italic"], variable: "--font-playfair", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "ModaLink — Design · Connect · Create", template: "%s · ModaLink" },
+  title: { default: "Andoza — Design · Connect · Create", template: "%s · Andoza" },
   description: "Yosh moda dizaynerlari va bizneslarni AI orqali bog'laydigan platforma: AI studiya, katalog, hamjamiyat, takliflar va yarmarka.",
 };
 

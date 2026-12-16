@@ -34,7 +34,7 @@ interface FalImageResult {
 }
 
 async function callOnce(endpoint: string, prompt: string, imageUrls: string[]): Promise<Buffer> {
-  const input: Record<string, unknown> = { prompt, image_urls: imageUrls };
+  const input: Record<string, unknown> = { prompt, ...(imageUrls.length ? { image_urls: imageUrls } : {}) };
   if (endpoint.includes("nano-banana")) Object.assign(input, { num_images: 1, output_format: "png", resolution: "1K", aspect_ratio: "1:1" });
   else Object.assign(input, { image_size: { width: 1024, height: 1024 }, output_format: "png" });
   const res = await withTimeout(client().subscribe(endpoint, { input }), AI_TIMEOUT_MS);

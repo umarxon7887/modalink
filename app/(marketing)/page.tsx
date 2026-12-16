@@ -1,76 +1,88 @@
 import { ArrowRight, Globe, Palette, PenLine, Search } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
-import { buttonVariants } from "@/components/ui/button-variants";
-import { Media, Pill, Spark } from "@/components/ui/ml";
-import { cn } from "@/lib/utils";
+import { Media, Spark } from "@/components/ui/ml";
+
 
 const steps = [
-  { icon: PenLine, title: "Eskiz", text: "Qo'lda chizilgan eskizni yuklang yoki shu yerda chizing." },
-  { icon: Spark, title: "AI render", text: "Bir bosishda eskiz real kiyim fotosuratiga aylanadi." },
-  { icon: Palette, title: "Variantlar", text: "Rang, mato va detallarni tez sinab ko'ring." },
-  { icon: Search, title: "Portfolio", text: "Ishingiz Katalogda bizneslar ko'zi oldida turadi." },
+  { icon: PenLine, image: "/media/process/2.webp", title: "Eskiz", text: "Qo'lda chizilgan eskizni yuklang yoki shu yerda chizing." },
+  { icon: Spark, image: "/media/process/4.webp", title: "AI render", text: "Bir bosishda eskiz real kiyim fotosuratiga aylanadi." },
+  { icon: Palette, image: "/media/process/3.webp", title: "Variantlar", text: "Rang, mato va detallarni tez sinab ko'ring." },
+  { icon: Search, image: "/media/process/6.webp", title: "Portfolio", text: "Ishingiz Katalogda bizneslar ko'zi oldida turadi." },
+];
+
+const links = [
+  ["Katalog", "/katalog"],
+  ["Studio", "/studio"],
+  ["Hamjamiyat", "/hamjamiyat"],
+  ["Yarmarka", "/yarmarka"],
 ];
 
 export default function Landing() {
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-ivory">
-      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[110px] xl:block" aria-hidden>
-        <Media src="/media/hero/kirish-ipak.webp" alt="" className="h-full w-full" sizes="110px" />
-      </div>
-      <header className="relative z-10 mx-auto flex w-full max-w-[1260px] items-center gap-10 px-6 py-7 xl:pr-[150px]">
-        <Logo tone="light" />
-        <nav aria-label="Sayt" className="hidden gap-7 text-[14px] font-semibold md:flex">
-          <Link href="/katalog" className="hover:text-violet-2">Katalog</Link>
-          <Link href="/studio" className="hover:text-violet-2">Studio</Link>
-          <Link href="/hamjamiyat" className="hover:text-violet-2">Hamjamiyat</Link>
-          <Link href="/yarmarka" className="hover:text-violet-2">Yarmarka</Link>
+    <div className="@container bg-[#fffcf7]">
+      <header className="mx-auto grid max-w-[1640px] grid-cols-[1fr_auto] items-center gap-y-5 px-[6%] py-5 @3xl:grid-cols-[1fr_auto_1fr] @3xl:py-6">
+        <Logo tone="light" className="w-fit" />
+        <nav aria-label="Sayt" className="col-span-full row-start-2 flex justify-between text-[13px] font-semibold @3xl:col-span-1 @3xl:col-start-2 @3xl:row-start-1 @3xl:gap-[3cqw] @3xl:text-[15px]">
+          {links.map(([label, href]) => (
+            <Link key={href} href={href} className="hover:text-violet-2">{label}</Link>
+          ))}
         </nav>
-        <Link href="/kirish" className="ml-auto inline-flex h-10 items-center gap-2 rounded-[11px] border border-line bg-white px-3.5 text-[13.5px] font-semibold hover:bg-ivory-2">
-          <Globe className="size-4" strokeWidth={1.7} aria-hidden /> Kirish
+        <Link href="/kirish" className="inline-flex h-10 items-center gap-2.5 justify-self-end rounded-full bg-violet px-5 font-semibold text-white hover:bg-violet-2 @3xl:h-11 @3xl:px-6">
+          <Globe className="size-[17px]" strokeWidth={1.6} aria-hidden /> Kirish
         </Link>
       </header>
 
-      <main className="page-rise relative z-10 mx-auto w-full max-w-[1260px] flex-1 px-6 pb-16 pt-8 xl:pr-[150px]">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-          <div>
-            <Pill tone="violet">
-              <Spark className="size-3" /> AI × Fashion × Imkoniyat
-            </Pill>
-            <h1 className="mt-4 max-w-[720px] text-[44px] leading-[1.06] md:text-[56px]">
-              Yangi dizaynerlar uchun bepul <em>AI studiya.</em>
-            </h1>
-            <p className="mt-5 max-w-[560px] text-[16px] leading-relaxed text-grey-1">
-              Eskizdan fotorealistik renderga, rang variantlaridan portfolioga — bir joyda. Bizneslar esa sizni ishingiz orqali topadi.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/studio" className={cn(buttonVariants({ variant: "primary", size: "lg" }))}>
-                Studioni ochish <ArrowRight className="size-4" strokeWidth={1.8} aria-hidden />
-              </Link>
-              <Link href="/katalog" className={cn(buttonVariants({ variant: "secondary", size: "lg" }))}>
-                Katalogni ko&apos;rish
-              </Link>
-            </div>
-          </div>
-
-          <div className="ml-card overflow-hidden p-3">
-            <Media src="/media/hero/kirish-dizayner.webp" alt="ModaLink Studio" className="aspect-[4/3] rounded-[14px]" sizes="540px" priority />
+      <section className="relative isolate flex flex-col overflow-hidden bg-[#faf4ea] @3xl:justify-center">
+        <div className="absolute inset-x-0 bottom-0 -z-20 hidden opacity-40 @3xl:block">
+          <Media src="/media/hero/kirish-ipak.webp" alt="" className="aspect-[2.29] w-[62%] [mask-image:linear-gradient(transparent,black)]" sizes="62vw" />
+        </div>
+        <div className="order-last @3xl:absolute @3xl:inset-y-0 @3xl:right-0 @3xl:-z-10 @3xl:w-[60%]">
+          <Media
+            src="/media/hero/kirish-dizayner.webp"
+            alt="Andoza Studio"
+            className="aspect-[1.6] w-full @3xl:h-full @3xl:[mask-image:linear-gradient(to_right,transparent,black_35%)]"
+            position="50% 20%"
+            sizes="(max-width: 768px) 100vw, 60vw"
+            priority
+          />
+        </div>
+        <div className="mx-auto w-full max-w-[1640px] px-[6%] py-12 @3xl:py-[clamp(64px,7cqw,128px)]">
+          <h1 className="text-[clamp(28px,9cqw,60px)] leading-[1.09] @3xl:text-[min(4.6cqw,80px)]">
+            Moda olamiga<br /> biz bilan birgalikda<br /> <em>qadam qo&apos;ying</em>
+          </h1>
+          <p className="mt-6 max-w-[480px] text-[15px] leading-[1.75] text-[#514c47] @3xl:w-[45%] @5xl:text-[17px]">
+            Eskizdan fotorealistik renderga, rang variantlaridan portfolioga — bir joyda. Bizneslar esa sizni ishingiz orqali topadi.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm font-semibold @5xl:gap-x-9 @5xl:text-[15px]">
+            <Link href="/studio" className="inline-flex h-12 items-center gap-3 rounded-full bg-violet px-5 text-white hover:bg-violet-2 @5xl:h-14 @5xl:gap-5 @5xl:px-7">
+              Studioni ochish <ArrowRight className="size-5" strokeWidth={1.6} aria-hidden />
+            </Link>
+            <Link href="/katalog" className="py-2 underline decoration-1 underline-offset-[7px] hover:text-violet-2">
+              Katalogni ko&apos;rish
+            </Link>
           </div>
         </div>
+      </section>
 
-        <ol className="stagger mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mx-auto max-w-[1640px] px-[6%] py-14 @3xl:py-[6cqw]">
+        <h2 className="flex items-center justify-center gap-6 text-center text-[clamp(30px,3.4cqw,56px)] before:h-px before:w-[8%] before:bg-line-2 after:h-px after:w-[8%] after:bg-line-2">
+          Qanday ishlaydi?
+        </h2>
+        <ol className="mt-10 grid gap-x-[2cqw] gap-y-10 @lg:grid-cols-2 @4xl:grid-cols-4">
           {steps.map((s, i) => (
-            <li key={s.title} className="ml-card lift p-5">
-              <span className="grid size-11 place-items-center rounded-full bg-violet-soft text-violet">
+            <li key={s.title}>
+              <Media src={s.image} alt="" className="aspect-[4/5] rounded-xl" sizes="(max-width: 860px) 90vw, 22vw" />
+              <div className="mt-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-violet-2">
                 <s.icon className="size-5" strokeWidth={1.75} aria-hidden />
-              </span>
-              <p className="eyebrow mt-4">{i + 1}-qadam</p>
-              <h2 className="serif mt-1 text-[21px]">{s.title}</h2>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-grey-1">{s.text}</p>
+                {i + 1}-qadam
+              </div>
+              <h3 className="serif mt-2 text-[26px]">{s.title}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-grey-1">{s.text}</p>
             </li>
           ))}
         </ol>
-      </main>
+      </section>
     </div>
   );
 }

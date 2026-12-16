@@ -11,7 +11,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { assetUrl } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
-/** ✳ — the ModaLink AI mark (eight-point spark, matches the prototype). */
+/** ✳ — the Andoza AI mark (eight-point spark, matches the prototype). */
 export function Spark({ className, spin = true, strokeWidth = 2.4 }: { className?: string; spin?: boolean; strokeWidth?: number }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" aria-hidden className={cn("size-4 shrink-0", spin && "spark-spin", className)}>

@@ -24,7 +24,7 @@ export default function DesignPage() {
   return (
     <div className="page-rise mx-auto w-full max-w-[1280px] space-y-7">
       <PageHeader
-        eyebrow={<span className="eyebrow">ModaLink · Dizayn tizimi</span>}
+        eyebrow={<span className="eyebrow">Andoza · Dizayn tizimi</span>}
         title={
           <>
             Rezyume emas — <em>ishlaringiz gapirsin.</em>
