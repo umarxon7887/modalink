@@ -1,11 +1,14 @@
 "use client";
-import { ArrowUpRight, Eye, Layers, Palette, Plus, Wand2 } from "lucide-react";
+import { ArrowUpRight, PenLine, Plus, Ruler, Shirt } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Button } from "@/components/ui/button";
 import { Media, Spark } from "@/components/ui/ml";
+import type { EditorMode, EditorPanel } from "@/lib/studio/doc";
+import { useNewProject } from "./new-project-dialog";
 import { useCreateWork } from "./new-work-button";
 
+/** Creates a draft right away (contest / offer flow: "Tanlov uchun ish yaratish"). */
 export function NewWorkButton({
   label = "Yangi ish",
   size = "lg",
@@ -21,8 +24,29 @@ export function NewWorkButton({
 }) {
   const { create, busy } = useCreateWork();
   return (
-    <Button variant={variant} size={size} loading={busy} onClick={() => create(undefined, forOffer)} className={className}>
+    <Button variant={variant} size={size} loading={busy} onClick={() => create({ forOffer })} className={className}>
       {!busy && <Plus className="size-5" strokeWidth={1.75} aria-hidden />}
+      {label}
+    </Button>
+  );
+}
+
+/** "Chizishni boshlash": opens NewProjectDialog (garment, croquis, paper) → editor in Eskiz mode. */
+export function StartDrawingButton({
+  label = "Chizishni boshlash",
+  size = "lg",
+  variant = "dark",
+  className,
+}: {
+  label?: string;
+  size?: "md" | "lg";
+  variant?: "primary" | "dark" | "secondary";
+  className?: string;
+}) {
+  const show = useNewProject((s) => s.show);
+  return (
+    <Button variant={variant} size={size} onClick={() => show()} className={className}>
+      <PenLine className="size-5" strokeWidth={1.75} aria-hidden />
       {label}
     </Button>
   );
@@ -37,60 +61,43 @@ export function AiIdeaButton() {
   );
 }
 
-const tools = [
-  { key: "render", title: "AI render", label: "Eskizdan render", icon: Wand2, description: "Eskizni realistik ko'rinishga aylantiring", images: ["studio/eskiz", "studio/render"] },
-  { key: "advisor", title: "Uslub tahlili", label: "AI maslahatchi", icon: Eye, description: "Dizayn uslubingizni AI aniqlaydi", images: ["moodboard/5"] },
-  { key: "variants", title: "Variatsiya", label: "Rang variantlari", icon: Layers, description: "Bitta dizayndan bir necha variant", images: ["studio/variant1", "studio/variant2", "studio/variant3"] },
-  { key: "fabric", title: "Kolleksiya rejasi", label: "Print va mato almashtirish", icon: Palette, description: "Mato, print va palitra bir joyda", images: ["moodboard/4"] },
-] as const;
+const tools: { key: string; title: string; description: string; mode: EditorMode; panel?: EditorPanel; images: string[]; ai?: boolean; icon: typeof PenLine | null }[] = [
+  { key: "eskiz", title: "Eskiz chizish", description: "Figura shablonida qalam bilan chizing", mode: "eskiz", images: ["studio/eskiz"], icon: PenLine },
+  { key: "lekalo", title: "Lekalo", description: "Eskizdan bichish lekalosigacha", mode: "lekalo", images: ["process/3"], icon: Ruler },
+  { key: "mato", title: "Mato sinash", description: "Matoni eskizdagi sohalarga qo'ying", mode: "eskiz", panel: "mato", images: ["materials/atlas", "materials/ipak"], icon: Shirt },
+  { key: "ai", title: "AI render", description: "Eskizni realistik ko'rinishga aylantiring", mode: "ai", images: ["studio/eskiz", "studio/render"], ai: true, icon: null },
+];
 
-export function ToolCards({ stylePct = 92 }: { stylePct?: number }) {
+/** Studio home: the four ways into the one editor, each opening the right mode/panel. */
+export function ToolCards() {
   const { create, busy } = useCreateWork();
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-      {tools.map(({ key, title, label, icon: Icon, description, images }) => (
+      {tools.map(({ key, title, description, mode, panel, images, ai, icon: Icon }) => (
         <button
           key={key}
           type="button"
           disabled={busy}
-          onClick={() => create(key)}
-          aria-label={label}
-          className="ml-card lift group @container flex min-w-0 flex-col overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet disabled:cursor-wait"
+          onClick={() => create({ mode, panel })}
+          aria-label={title}
+          data-testid={`tool-${key}`}
+          className="ml-card lift group @container flex min-w-0 flex-col overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink disabled:cursor-wait"
         >
           <span className="zoom-img relative flex aspect-[1.42] w-full gap-px overflow-hidden bg-white sm:aspect-[1.65]" aria-hidden>
             {images.map((image) => (
-              <Media
-                key={image}
-                src={`/media/${image}.webp`}
-                alt=""
-                className="min-w-0 flex-1"
-                position={key === "advisor" ? "50% 8%" : "50% 30%"}
-                sizes="(max-width: 1023px) 50vw, 22vw"
-              />
+              <Media key={image} src={`/media/${image}.webp`} alt="" className="min-w-0 flex-1" position="50% 30%" sizes="(max-width: 1023px) 50vw, 22vw" />
             ))}
-            {key === "render" && (
+            {ai && (
               <span className="absolute left-1/2 top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-violet shadow-sm sm:size-9">
                 <Spark spin={false} />
-              </span>
-            )}
-            {key === "advisor" && stylePct > 0 && (
-              <span className="absolute bottom-3 right-3 rounded-pill bg-white/95 px-2.5 py-1 text-xs font-bold text-violet-2">
-                {stylePct}% moslik
-              </span>
-            )}
-            {key === "fabric" && (
-              <span className="absolute bottom-3 left-3 flex -space-x-1">
-                {["#B76E50", "#527763", "#7654C4", "#E8DDC8"].map((color) => (
-                  <span key={color} className="size-5 rounded-full border-2 border-white sm:size-6" style={{ backgroundColor: color }} />
-                ))}
               </span>
             )}
           </span>
           <span className="block w-full p-3 sm:p-4">
             <span className="flex items-center gap-2">
-              <Icon className="hidden size-[18px] shrink-0 text-violet @min-[230px]:block" strokeWidth={1.8} aria-hidden />
+              {Icon ? <Icon className="hidden size-[18px] shrink-0 text-ink @min-[230px]:block" strokeWidth={1.75} aria-hidden /> : <Spark spin={false} className="hidden size-[18px] shrink-0 text-violet @min-[230px]:block" />}
               <span className="serif text-[17px] leading-tight @min-[230px]:text-[20px]">{title}</span>
-              <ArrowUpRight className="ml-auto size-4 shrink-0 text-grey-1 transition-colors group-hover:text-violet-2" aria-hidden />
+              <ArrowUpRight className="ml-auto size-4 shrink-0 text-grey-1 transition-colors group-hover:text-ink" aria-hidden />
             </span>
             <span className="mt-2 block text-[12px] leading-relaxed text-grey-1 sm:text-[13px]">{description}</span>
           </span>

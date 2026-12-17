@@ -25,8 +25,25 @@ function check<T>(res: { data: T; error: { message: string; code?: string } | nu
 }
 
 const stripEmbedding = (w: Work): Work => ({ ...w, embedding: undefined });
-const WORK_COLS =
+const BASE_WORK_COLS =
   "id,owner_id,slug,title,description,garment_type,status,visibility,cover_version_id,current_version_id,story_version_ids,tags,tags_uz,advice,likes_count,published_at,created_at,updated_at";
+
+/**
+ * Migration 0008 (eskiz studio) adds works.studio_doc + works.last_mode. Until it is applied to a project the
+ * app keeps working without them (probed once per process): reads skip the columns, writes drop the keys.
+ */
+let studioCols: Promise<boolean> | null = null;
+const hasStudioCols = () =>
+  (studioCols ??= Promise.resolve(db().from("works").select("studio_doc,last_mode").limit(1)).then((r) => {
+    if (r.error) console.warn("[supabase] works.studio_doc/last_mode missing — apply supabase/migrations/0008_studio_doc.sql");
+    return !r.error;
+  }));
+const workCols = async () => (await hasStudioCols() ? `${BASE_WORK_COLS},studio_doc,last_mode` : BASE_WORK_COLS);
+const workRow = async <T extends Record<string, unknown>>(row: T): Promise<T> => {
+  if (await hasStudioCols()) return row;
+  const { studio_doc: _d, last_mode: _m, ...rest } = row;
+  return rest as T;
+};
 
 const OFFER_COLS =
   "id,org_id,created_by,type,status,title_uz,raw_request,brief,tags,tags_uz,budget_uzs,deadline,location_uz,prize_uz,banner_path,judge_weight,submissions_close_at,published_at,created_at";
@@ -51,31 +68,31 @@ export const supabaseRepo: Repo = {
     return check(await db().from("profiles").update(patch).eq("id", id).select("*").single()) as Profile;
   },
 
-  async createWork(ownerId, title) {
-    return check(await db().from("works").insert({ owner_id: ownerId, title: title || "Nomsiz ish" }).select(WORK_COLS).single()) as unknown as Work;
+  async createWork(ownerId, title, init = {}) {
+    return check(await db().from("works").insert(await workRow({ owner_id: ownerId, title: title || "Nomsiz ish", ...init })).select(await workCols()).single()) as unknown as Work;
   },
   async getWork(id) {
-    return check(await db().from("works").select(WORK_COLS).eq("id", id).maybeSingle()) as unknown as Work | null;
+    return check(await db().from("works").select(await workCols()).eq("id", id).maybeSingle()) as unknown as Work | null;
   },
   async getWorkBySlug(slug) {
-    return check(await db().from("works").select(WORK_COLS).eq("slug", slug).maybeSingle()) as unknown as Work | null;
+    return check(await db().from("works").select(await workCols()).eq("slug", slug).maybeSingle()) as unknown as Work | null;
   },
   async listWorksByOwner(ownerId, opts = {}) {
-    let q = db().from("works").select(WORK_COLS).eq("owner_id", ownerId);
+    let q = db().from("works").select(await workCols()).eq("owner_id", ownerId);
     if (opts.publishedOnly) q = q.eq("status", "published");
     if (opts.publicOnly) q = q.eq("visibility", "public");
     return check(await q.order("updated_at", { ascending: false })) as unknown as Work[];
   },
   async listPublicWorks(limit = 200) {
     return check(
-      await db().from("works").select(WORK_COLS).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(limit),
+      await db().from("works").select(await workCols()).eq("status", "published").eq("visibility", "public").order("published_at", { ascending: false }).limit(limit),
     ) as unknown as Work[];
   },
   async updateWork(id, patch) {
     const { embedding, ...rest } = patch;
     const row: Record<string, unknown> = { ...rest };
     if (embedding !== undefined) row.embedding = embedding ? JSON.stringify(embedding) : null;
-    return stripEmbedding(check(await db().from("works").update(row).eq("id", id).select(WORK_COLS).single()) as unknown as Work);
+    return stripEmbedding(check(await db().from("works").update(await workRow(row)).eq("id", id).select(await workCols()).single()) as unknown as Work);
   },
 
   async createVersion(v: NewVersion) {
@@ -506,7 +523,7 @@ export const supabaseRepo: Repo = {
         similarity: number;
       }[];
       if (hits.length) {
-        const rows = check(await db().from("works").select(WORK_COLS).in("id", hits.map((h) => h.id))) as unknown as Work[];
+        const rows = check(await db().from("works").select(await workCols()).in("id", hits.map((h) => h.id))) as unknown as Work[];
         const order = new Map(hits.map((h, i) => [h.id, i]));
         return rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
       }

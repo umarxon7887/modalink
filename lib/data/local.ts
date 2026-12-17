@@ -115,13 +115,14 @@ export const localRepo: Repo = {
       return row;
     }),
 
-  createWork: (ownerId, title) =>
+  createWork: (ownerId, title, init = {}) =>
     write((db) => {
       const t = now();
       const w: Work = {
         id: randomUUID(), owner_id: ownerId, slug: null, title: title || "Nomsiz ish", description: null, garment_type: null,
         status: "draft", visibility: "public", cover_version_id: null, current_version_id: null, story_version_ids: [],
-        tags: null, tags_uz: null, advice: null, embedding: null, likes_count: 0, published_at: null, created_at: t, updated_at: t,
+        tags: null, tags_uz: null, advice: null, embedding: null, likes_count: 0, studio_doc: null, last_mode: null, published_at: null, created_at: t, updated_at: t,
+        ...init,
       };
       db.works.push(w);
       return w;

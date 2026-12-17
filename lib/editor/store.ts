@@ -8,6 +8,8 @@ export type Tab = "variants" | "advisor" | "history" | "tags";
 export interface Stroke {
   tool: "pen" | "eraser";
   size: number;
+  /** 0–1, from the edge slider (default 1) */
+  opacity?: number;
   points: number[];
 }
 
@@ -15,6 +17,7 @@ export interface Stroke {
 interface EditorState {
   tool: Tool;
   penSize: number;
+  penOpacity: number;
   brushSize: number;
   tab: Tab;
   compare: boolean;
@@ -46,6 +49,7 @@ interface EditorState {
 export const useEditor = create<EditorState>((set, get) => ({
   tool: "pen",
   penSize: 4,
+  penOpacity: 1,
   brushSize: 48,
   tab: "history",
   compare: false,

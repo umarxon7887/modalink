@@ -11,8 +11,8 @@ async function signUp(page: Page, name: string, handle: string) {
 }
 
 async function newRender(page: Page) {
-  await page.getByRole("button", { name: "Eskizdan render" }).click();
-  await page.waitForURL(/\/studio\/[0-9a-f-]{36}\?tool=render/);
+  await page.getByRole("button", { name: "AI render" }).click();
+  await page.waitForURL(/\/studio\/[0-9a-f-]{36}\?mode=ai/);
   await page.locator("[data-testid=sketch-panel] canvas").first().waitFor();
   await page.getByTestId("sketch-input").setInputFiles(SKETCH);
   await expect(page.getByText("Eskiz saqlandi")).toBeVisible();
@@ -156,8 +156,8 @@ test("link-only work opens by link but is not in Katalog (F8)", async ({ page, b
 
 test("AI errors show an Uzbek message and keep the app usable", async ({ page }) => {
   await signUp(page, "Xato Test", "xato-test");
-  await page.getByRole("button", { name: "Yangi ish" }).first().click();
-  await page.waitForURL(/\/studio\/[0-9a-f-]{36}/);
+  await page.getByRole("button", { name: "AI render" }).click();
+  await page.waitForURL(/\/studio\/[0-9a-f-]{36}\?mode=ai/);
   // render without any sketch → friendly Uzbek message, no crash
   await page.getByRole("button", { name: "Render · 1 kredit" }).click();
   await expect(page.getByText("Avval eskiz yuklang yoki chizing.")).toBeVisible();

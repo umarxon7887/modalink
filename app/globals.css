@@ -26,6 +26,13 @@
   --color-grey-2: #8a857d;
   --color-line: #e6e1d8;
   --color-line-2: #dad3c7;
+  /* eskiz studio editor shell (dark) */
+  --color-ed-bg: #171717;
+  --color-ed-panel: #1f1f1f;
+  --color-ed-line: #33312d;
+  --color-ed-hover: #2c2a27;
+  --color-ed-text: #ece8e1;
+  --color-ed-muted: #a39e96;
 
   /* legacy aliases */
   --color-bg: var(--color-ivory);
@@ -173,3 +180,31 @@ html.shot *, html.shot *::before, html.shot *::after { animation: none !importan
   a { text-decoration: none; color: inherit; }
   @page { margin: 14mm; }
 }
+
+/* ---------- eskiz studio editor ---------- */
+/* Ivory canvas with a 1 cm grid (37.8 px at 100 %); the zoom variable scales it with the drawing. */
+.ed-canvas {
+  background-color: var(--color-ivory);
+  background-image:
+    linear-gradient(to right, rgb(23 23 23 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(23 23 23 / 0.06) 1px, transparent 1px);
+  background-size: calc(37.8px * var(--ed-zoom, 1)) calc(37.8px * var(--ed-zoom, 1));
+  /* the canvas owns touch gestures (stage 2: pinch, rotate, two-finger undo); no page zoom or scroll here */
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+/* vertical edge sliders (brush size, opacity) — thumb at least 44 px for touch */
+.ed-vslider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  appearance: none;
+  width: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.ed-vslider::-webkit-slider-runnable-track { width: 6px; border-radius: 999px; background: var(--color-ed-line); }
+.ed-vslider::-moz-range-track { width: 6px; border-radius: 999px; background: var(--color-ed-line); }
+.ed-vslider::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-left: -11px; border-radius: 999px; background: var(--color-ed-text); border: 3px solid var(--color-ed-bg); }
+.ed-vslider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 999px; background: var(--color-ed-text); border: 3px solid var(--color-ed-bg); }
+.ed-vslider:focus-visible { outline: 2px solid var(--color-ed-text); outline-offset: 2px; border-radius: 12px; }

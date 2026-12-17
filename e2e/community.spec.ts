@@ -31,7 +31,7 @@ test("stage 7a: Studio 'Hamjamiyatdan so'rash' creates a poll from variants", as
   const errors = guard(page);
   await signUp(page, "So'rov Dizayner", "sorov-dizayner");
   await page.waitForURL(/\/studio$/);
-  await page.getByRole("button", { name: "Eskizdan render" }).click();
+  await page.getByRole("button", { name: "AI render" }).click();
   await page.waitForURL(/\/studio\/[0-9a-f-]{36}/);
   await page.locator("[data-testid=sketch-panel] canvas").first().waitFor();
   await page.getByTestId("sketch-input").setInputFiles("public/demo/sketch.png");

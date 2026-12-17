@@ -16,7 +16,35 @@ export const ProfileInput = z.object({
   role: z.enum(["designer", "business"]).default("designer"),
 });
 
-export const CreateWorkInput = z.object({ title: z.string().trim().max(80).optional() });
+const GARMENT = z.enum(["dress", "blouse", "pants", "skirt", "jacket", "chopon"]);
+const EDITOR_MODE = z.enum(["eskiz", "lekalo", "ai"]);
+
+/**
+ * works.studio_doc (docs/eskiz-studio §2). Layers/zones are checked loosely here (stage 2 owns their editing);
+ * `reference` is never taken from the client — the server sets it from a version the user owns.
+ */
+export const StudioDocInput = z
+  .object({
+    v: z.literal(1),
+    units: z.literal("cm"),
+    paper: z.object({ preset: z.enum(["A3", "A4", "infinite"]), w_cm: z.number().min(0).max(500), h_cm: z.number().min(0).max(500), px_per_cm: z.number().positive().max(400) }),
+    garment: GARMENT,
+    template: z.object({ figure: z.enum(["female", "male", "child"]), view: z.enum(["front", "back", "side"]), heads: z.union([z.literal(9), z.literal(10)]) }).nullable(),
+    layers: z.array(z.record(z.string(), z.unknown())).max(64),
+    zones: z.array(z.record(z.string(), z.unknown())).max(64),
+    pattern: z.record(z.string(), z.unknown()).nullable(),
+  })
+  .strip();
+
+export const CreateWorkInput = z.object({
+  title: z.string().trim().max(80).optional(),
+  garment_type: GARMENT.optional(),
+  last_mode: EDITOR_MODE.optional(),
+  paper: z.enum(["A3", "A4", "infinite"]).optional(),
+  template: z.object({ figure: z.enum(["female", "male", "child"]), view: z.enum(["front", "back"]) }).nullable().optional(),
+  /** "Qo'lda chizishda davom etish": a version (e.g. an AI idea) shown at 30 % under the drawing. */
+  reference_version_id: uuid.optional(),
+});
 
 export const PatchWorkInput = z
   .object({
@@ -26,6 +54,8 @@ export const PatchWorkInput = z
     story_version_ids: z.array(uuid).max(20),
     tags_uz: Tags,
     garment_type: z.string().max(40),
+    studio_doc: StudioDocInput,
+    last_mode: EDITOR_MODE,
   })
   .partial();
 

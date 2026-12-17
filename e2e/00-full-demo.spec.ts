@@ -14,7 +14,7 @@ test("5-minute demo: Studio → business brief → matches → designer reply �
 
   // 2. Studio (short): sketch → render → publish; AI tags on the profile
   await signIn(des, "shahzoda-a@seed.modalink.local", "designer", "/studio");
-  await des.getByRole("button", { name: "Eskizdan render" }).click();
+  await des.getByRole("button", { name: "AI render" }).click();
   await des.waitForURL(/\/studio\/[0-9a-f-]{36}/);
   await des.locator("[data-testid=sketch-panel] canvas").first().waitFor();
   await des.getByTestId("sketch-input").setInputFiles("public/demo/sketch.png");

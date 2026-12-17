@@ -11,7 +11,8 @@ import { OrgForm } from "@/components/org/org-form";
 import { NotFoundView, PageData } from "@/components/page-data";
 import { RoleCard, StepLabel } from "@/components/platform/role-card";
 import { Editor } from "@/components/studio/editor/editor";
-import { AiIdeaButton, NewWorkButton, ToolCards } from "@/components/studio/home/studio-actions";
+import { AiIdeaButton, NewWorkButton, StartDrawingButton, ToolCards } from "@/components/studio/home/studio-actions";
+import { studioHref } from "@/lib/studio/doc";
 import { useHeaderUser } from "@/components/layout/header";
 import { Logo } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -263,7 +264,7 @@ export function StudioPage() {
               </h1>
               <p className="mt-2 max-w-[470px] text-[15px] text-grey-1">Ijodiy studiyangiz — g&apos;oyadan tayyor kolleksiyagacha. AI yordamida yarating, rivojlantiring va ulashing.</p>
               <div className="mt-5 flex flex-wrap gap-2.5">
-                <NewWorkButton variant="dark" />
+                <StartDrawingButton />
                 <AiIdeaButton />
               </div>
               <div className="mt-5 max-w-[320px]">
@@ -276,8 +277,8 @@ export function StudioPage() {
             </HeroBanner>
 
             <section aria-labelledby="tools-h">
-              <SectionHeader id="tools-h" title="AI vositalari" />
-              <ToolCards stylePct={styles.length ? 92 : 0} />
+              <SectionHeader id="tools-h" title="Studio vositalari" />
+              <ToolCards />
             </section>
 
             <div className="grid items-stretch gap-5 lg:grid-cols-3">
@@ -289,11 +290,11 @@ export function StudioPage() {
                 {recent.length ? (
                   <div className="divide-y divide-line">
                     {recent.map((w) => (
-                      <WorkCard key={w.id} work={w} href={`/studio/${w.id}`} compact={recent.length > 1} />
+                      <WorkCard key={w.id} work={w} href={studioHref(w)} compact={recent.length > 1} />
                     ))}
                   </div>
                 ) : (
-                  <EmptyState className="border-0 px-0 py-2" title="Hali loyiha yo'q" text="Birinchi eskizingizni yuklang yoki shablondan boshlab chizing." image="/media/studio/eskiz.webp" action={<NewWorkButton label="Eskiz yuklash" size="md" />} />
+                  <EmptyState className="border-0 px-0 py-2" title="Hali loyiha yo'q" text="Birinchi eskizingizni yuklang yoki shablondan boshlab chizing." image="/media/studio/eskiz.webp" action={<StartDrawingButton size="md" />} />
                 )}
               </section>
 
@@ -318,7 +319,7 @@ export function StudioPage() {
                 {shown.length ? (
                   <div className="max-h-48 divide-y divide-line overflow-y-auto">
                     {shown.map((w) => (
-                      <WorkCard key={w.id} work={w} href={`/studio/${w.id}`} compact />
+                      <WorkCard key={w.id} work={w} href={studioHref(w)} compact />
                     ))}
                   </div>
                 ) : (
@@ -327,7 +328,7 @@ export function StudioPage() {
                   </p>
                 )}
                 <div className="mt-auto pt-4">
-                  <NewWorkButton label="Ish qo'shish" size="md" variant="secondary" className="w-full border-violet-line bg-violet-soft text-violet-2 hover:bg-violet-line" />
+                  <StartDrawingButton label="Ish qo'shish" size="md" variant="secondary" className="w-full" />
                 </div>
               </section>
 
@@ -380,20 +381,23 @@ export function StudioPage() {
 
 export function EditorPage() {
   return (
-    <PageData name="editor" route="/studio/[workId]">
+    <PageData name="editor" route="/studio/[workId]" ignore={["mode", "panel", "tool"]}>
       {({ detail }, sp) => (
         <>
-          {/* Spec §9: editing is desktop-only; small screens get a read-only view */}
+          {/* Phones get a read-only view (stage 5 brings the phone editor); tablets and up get the studio */}
           <div className="p-6 md:hidden">
-            <h1 className="text-title2">{detail.title}</h1>
-            <p className="mt-2 text-subhead text-muted">Tahrirlash kompyuterda ishlaydi. Telefonda faqat ko&apos;rish mumkin.</p>
+            <Link href="/studio" className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink">
+              <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden /> Studio
+            </Link>
+            <h1 className="mt-3 text-title2">{detail.title}</h1>
+            <p className="mt-2 text-subhead text-muted">Chizish planshet va kompyuterda ishlaydi. Telefonda faqat ko&apos;rish mumkin.</p>
             {detail.cover_url && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={detail.versions.find((v) => v.id === detail.current_version_id)?.image_url ?? detail.cover_url} alt={detail.title} className="mt-4 w-full rounded-card bg-canvas" />
             )}
           </div>
           <div className="hidden md:block">
-            <Editor key={detail.id} initial={detail} startTool={sp.tool} forOffer={sp.for_offer ?? null} />
+            <Editor key={detail.id} initial={detail} startTool={sp.tool} startMode={sp.mode} startPanel={sp.panel} forOffer={sp.for_offer ?? null} />
           </div>
         </>
       )}

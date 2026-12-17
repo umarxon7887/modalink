@@ -21,6 +21,7 @@ import { patchWork, postJson } from "@/lib/editor/api";
 import { garmentSvg, type GarmentType } from "@/lib/demo-art/garment";
 import { categories, palettes, type Idea } from "@/lib/ideas";
 import type { WorkDetailDTO, VersionDTO } from "@/lib/data/types";
+import { studioHref } from "@/lib/studio/doc";
 import { cn } from "@/lib/utils";
 
 /* One icon language for the whole page: lucide, 1.75 stroke, AI actions marked with the Andoza spark. */
@@ -326,7 +327,7 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
           <PageData name="studio">
             {({ works }) => works.length ? (
               <div className="grid max-h-96 gap-x-5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                {works.map(work => <WorkCard key={work.id} work={work} href={`/studio/${work.id}`} compact />)}
+                {works.map(work => <WorkCard key={work.id} work={work} href={studioHref(work)} compact />)}
               </div>
             ) : <p className="py-8 text-center text-sm text-grey-1">Hozircha ishlaringiz yo‘q.</p>}
           </PageData>
@@ -502,7 +503,17 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
       setWork({ ...work, ...updated });
       select(v.id);
       if (target === "save") toast.success("Tanlangan variant “Mening ishlarim”ga saqlandi.");
-      else router.push("/studio/" + work.id + (target === "publish" ? "?tool=publish" : ""));
+      else router.push("/studio/" + work.id + "?mode=ai" + (target === "publish" ? "&tool=publish" : ""));
+    });
+  }
+
+  /** "Qo'lda chizishda davom etish": a new Eskiz work with the selected idea at 30 % under the drawing. */
+  function draw(v = selected) {
+    return run("draw", async () => {
+      const { work: created } = await postJson<{ work: { id: string } }>("/api/works", {
+        title: v.params.idea.title, garment_type: v.params.idea.garment, reference_version_id: v.id, last_mode: "eskiz",
+      });
+      router.push("/studio/" + created.id + "?mode=eskiz");
     });
   }
 
@@ -532,8 +543,11 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
           <Button size="sm" variant="secondary" loading={busy === "save"} disabled={!!busy} onClick={() => save("save")}>
             {busy !== "save" && <Bookmark aria-hidden strokeWidth={SW} className="size-4" />}<span className="hidden sm:inline">Ishlarimga saqlash</span>
           </Button>
-          <Button size="sm" variant="dark" disabled={!!busy} onClick={() => save("editor")}>
-            <PenLine aria-hidden strokeWidth={SW} className="size-4" /><span className="hidden sm:inline">Studioda tahrirlash</span>
+          <Button size="sm" variant="dark" loading={busy === "draw"} disabled={!!busy} onClick={() => draw()} aria-label="Qo'lda chizishda davom etish">
+            {busy !== "draw" && <PenLine aria-hidden strokeWidth={SW} className="size-4" />}<span className="hidden sm:inline">Qo&apos;lda chizishda davom etish</span>
+          </Button>
+          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => save("editor")} aria-label="Studioda tahrirlash">
+            <Layers aria-hidden strokeWidth={SW} className="size-4" /><span className="hidden lg:inline">Studioda tahrirlash</span>
           </Button>
           <Button size="sm" variant="primary" disabled={!!busy} onClick={() => save("publish")}>
             <Upload aria-hidden strokeWidth={SW} className="size-4" /><span className="hidden md:inline">Portfolioga tayyorlash</span>

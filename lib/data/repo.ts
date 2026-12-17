@@ -18,7 +18,7 @@ export interface Repo {
   insertProfile(p: Pick<Profile, "id" | "handle" | "full_name"> & Partial<Profile>): Promise<Profile>;
   updateProfile(id: string, patch: Partial<Profile>): Promise<Profile>;
 
-  createWork(ownerId: string, title?: string): Promise<Work>;
+  createWork(ownerId: string, title?: string, init?: Partial<Pick<Work, "garment_type" | "studio_doc" | "last_mode">>): Promise<Work>;
   getWork(id: string): Promise<Work | null>;
   getWorkBySlug(slug: string): Promise<Work | null>;
   listWorksByOwner(ownerId: string, opts?: { publishedOnly?: boolean; publicOnly?: boolean }): Promise<Work[]>;

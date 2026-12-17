@@ -1,3 +1,4 @@
+import type { EditorMode, StudioDoc } from "@/lib/studio/doc";
 import type { Look } from "@/lib/demo-art/garment";
 import type { Advice, Tags } from "@/lib/schemas/analyze";
 import type { Brief, OfferTags, OfferType } from "@/lib/schemas/platform";
@@ -93,6 +94,10 @@ export interface Work {
   embedding?: number[] | null;
   likes_count: number;
   collaborators?: string[];
+  /** Eskiz studio document (docs/eskiz-studio §2); null for works made before it. */
+  studio_doc?: StudioDoc | null;
+  /** Mode the editor was last left in ("eskiz" | "lekalo" | "ai"). */
+  last_mode?: EditorMode | null;
   published_at: string | null;
   created_at: string;
   updated_at: string;

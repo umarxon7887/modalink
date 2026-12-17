@@ -87,10 +87,12 @@ interface Props<N extends PageName> {
   name: N;
   /** Route pattern of a dynamic page, e.g. "/w/[slug]": its params are read from the real URL. */
   route?: string;
+  /** Query keys that only drive client UI (e.g. the editor's ?mode=): passed to children, never refetched on. */
+  ignore?: string[];
   children: (data: PageDataOf<N>, query: Record<string, string>) => ReactNode;
 }
 
-function Inner<N extends PageName>({ name, route, children }: Props<N>) {
+function Inner<N extends PageName>({ name, route, ignore, children }: Props<N>) {
   const pathname = usePathname();
   const sp = useSearchParams();
   const carried = sp.get(REAL_PATH_PARAM);
@@ -112,10 +114,17 @@ function Inner<N extends PageName>({ name, route, children }: Props<N>) {
     return { ...q, ...(route ? (matchRoute(route, realPath) ?? {}) : {}) };
   }, [carried, pathname, sp, route]);
 
+  const ignoreKey = ignore?.join(",") ?? "";
+  const fetchQuery = useMemo(() => {
+    if (!ignoreKey) return query;
+    const skip = new Set(ignoreKey.split(","));
+    return Object.fromEntries(Object.entries(query).filter(([k]) => !skip.has(k)));
+  }, [query, ignoreKey]);
+
   const { data, error, isFetching } = useQuery({
-    queryKey: ["page", name, query],
+    queryKey: ["page", name, fetchQuery],
     queryFn: async () => {
-      const res = await apiFetch(`/api/page-data/${name}?${new URLSearchParams(query)}`);
+      const res = await apiFetch(`/api/page-data/${name}?${new URLSearchParams(fetchQuery)}`);
       if (res.status === 404) return { notFound: true } as const;
       if (!res.ok) throw new Error(`page-data ${name}: ${res.status}`);
       return (await res.json()) as PageResult<PageDataOf<N>>;
@@ -127,7 +136,7 @@ function Inner<N extends PageName>({ name, route, children }: Props<N>) {
   // cache) and only before the page has shown data: a background refetch (after router.refresh()) that
   // turns into a redirect while the user is already navigating elsewhere must not hijack that navigation.
   const shown = useRef<{ key: string; data: PageDataOf<N> } | null>(null);
-  const key = JSON.stringify(query);
+  const key = JSON.stringify(fetchQuery);
   if (shown.current && shown.current.key !== key && !(data && "data" in data) && !isFetching) shown.current = null;
   if (data && "data" in data) shown.current = { key, data: data.data };
   const redirectTo = data && "redirect" in data && !isFetching && !shown.current ? data.redirect : null;
@@ -138,7 +147,7 @@ function Inner<N extends PageName>({ name, route, children }: Props<N>) {
   if (error)
     return (
       <div className="py-12">
-        <ErrorState onRetry={() => void qc.invalidateQueries({ queryKey: ["page", name, query] })} />
+        <ErrorState onRetry={() => void qc.invalidateQueries({ queryKey: ["page", name, fetchQuery] })} />
       </div>
     );
   if (data && "data" in data) return <>{children(data.data, query)}</>;

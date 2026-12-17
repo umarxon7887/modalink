@@ -26,7 +26,8 @@ export async function toWorkCards(works: Work[]): Promise<WorkCardDTO[]> {
   return works.map((w) => {
     const v = vmap.get(w.cover_version_id ?? "") ?? vmap.get(w.current_version_id ?? "");
     const o = omap.get(w.owner_id);
-    const { embedding: _e, ...rest } = w;
+    // cards are public (Katalog, profiles): the drawing document is only sent with the editor's detail
+    const { embedding: _e, studio_doc: _d, ...rest } = w;
     return { ...rest, cover_url: v ? (urls[v.image_path] ?? null) : null, owner: o ? ownerPick(o) : null, views: views.get(w.id) ?? 0 };
   });
 }
@@ -38,6 +39,14 @@ export async function toVersionDTOs(versions: Version[]): Promise<VersionDTO[]> 
 
 export async function toWorkDetail(work: Work): Promise<WorkDetailDTO> {
   const [card] = await toWorkCards([work]);
+  card.studio_doc = work.studio_doc ?? null;
   const versions = await toVersionDTOs(await getRepo().listVersions(work.id));
+  // reference image: sign its storage path now (stored URLs would expire); never expose the path itself
+  const ref = work.studio_doc?.reference;
+  if (ref?.image_path) {
+    const urls = await getRepo().fileUrls([ref.image_path]);
+    const { image_path: _p, ...rest } = ref;
+    card.studio_doc = { ...work.studio_doc!, reference: { ...rest, image_url: urls[ref.image_path] ?? "" } };
+  }
   return { ...card, versions };
 }
