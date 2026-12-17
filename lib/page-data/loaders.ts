@@ -16,6 +16,7 @@ import { getCurrentProfile, getHeaderUser, getSessionUser } from "@/lib/data/ses
 import type { Application, Profile } from "@/lib/data/types";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { recommendBusinesses } from "@/lib/fair-service";
+import { businessHome, designerHome } from "@/lib/home";
 import { curated } from "@/lib/katalog";
 import { withOrgs } from "@/lib/offers";
 import { OFFER_TYPES, type OfferType } from "@/lib/schemas/platform";
@@ -45,6 +46,14 @@ const plain = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 // ---------- shell ----------
 
 const header = async () => ok({ user: await getHeaderUser() });
+
+// ---------- home (signed-in "Bosh sahifa") ----------
+
+const home = async () => {
+  const me = await needProfile("/");
+  if (isResult(me)) return me;
+  return ok(me.role === "business" ? await businessHome(me) : await designerHome(me));
+};
 
 // ---------- discovery ----------
 
@@ -505,6 +514,7 @@ const fair = async (q: PageQuery) => {
 
 export const LOADERS = {
   header,
+  home,
   katalog,
   work,
   "handle-link": handleLink,

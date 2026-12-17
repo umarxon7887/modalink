@@ -1,6 +1,7 @@
 import { ArrowRight, Globe, Palette, PenLine, Search } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
+import { HomeGate } from "@/components/pages/home-gate";
 import { Media, Spark } from "@/components/ui/ml";
 
 
@@ -18,7 +19,12 @@ const links = [
   ["Yarmarka", "/yarmarka"],
 ];
 
-export default function Landing() {
+/** Members never see the landing: HomeGate swaps in the dashboard once the session is known. */
+export default function Page() {
+  return <HomeGate landing={<Landing />} />;
+}
+
+function Landing() {
   return (
     <div className="@container bg-[#fffcf7]">
       <header className="mx-auto grid max-w-[1640px] grid-cols-[1fr_auto] items-center gap-y-5 px-[6%] py-5 @3xl:grid-cols-[1fr_auto_1fr] @3xl:py-6">
