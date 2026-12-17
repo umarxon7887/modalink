@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Button } from "@/components/ui/button";
 import { Media, Spark } from "@/components/ui/ml";
 import type { EditorMode, EditorPanel } from "@/lib/studio/doc";
+import { cn } from "@/lib/utils";
 import { useNewProject } from "./new-project-dialog";
 import { useCreateWork } from "./new-work-button";
 
@@ -35,17 +36,23 @@ export function NewWorkButton({
 export function StartDrawingButton({
   label = "Chizishni boshlash",
   size = "lg",
-  variant = "dark",
+  variant = "cta",
   className,
 }: {
   label?: string;
   size?: "md" | "lg";
-  variant?: "primary" | "dark" | "secondary";
+  /** "cta" = studio terracotta (non-AI primary); never a black fill */
+  variant?: "cta" | "secondary";
   className?: string;
 }) {
   const show = useNewProject((s) => s.show);
   return (
-    <Button variant={variant} size={size} onClick={() => show()} className={className}>
+    <Button
+      variant="secondary"
+      size={size}
+      onClick={() => show()}
+      className={cn(variant === "cta" && "border-transparent bg-studio-cta text-white hover:border-transparent hover:bg-studio-cta-hover", className)}
+    >
       <PenLine className="size-5" strokeWidth={1.75} aria-hidden />
       {label}
     </Button>

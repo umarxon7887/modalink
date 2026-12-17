@@ -44,7 +44,7 @@ export function SidePanels<T extends string>({
           aria-label="Panelni yig'ish"
           title="Panelni yig'ish"
           className={cn(
-            "absolute top-3 grid size-11 place-items-center rounded-[12px] border border-ed-line bg-ed-panel text-ed-text shadow-[0_10px_30px_rgba(0,0,0,.25)] hover:bg-ed-hover",
+            "absolute top-3 grid size-11 place-items-center rounded-[12px] border border-ed-line bg-ed-panel text-ed-text shadow-[0_8px_24px_rgba(43,38,34,.08)] hover:bg-ed-hover",
             side === "right" ? "-left-14" : "-right-14",
           )}
         >
@@ -72,7 +72,7 @@ export function SidePanels<T extends string>({
         <button
           type="button"
           onClick={() => onOpen(true)}
-          className={cn("absolute top-3 z-30 inline-flex h-11 items-center gap-2 rounded-[12px] border border-ed-line bg-ed-panel px-3 text-[13px] font-bold text-ed-text shadow-[0_10px_30px_rgba(0,0,0,.25)]", side === "right" ? "right-3" : "left-3")}
+          className={cn("absolute top-3 z-30 inline-flex h-11 items-center gap-2 rounded-[12px] border border-ed-line bg-ed-panel px-3 text-[13px] font-bold text-ed-text shadow-[0_8px_24px_rgba(43,38,34,.08)]", side === "right" ? "right-3" : "left-3")}
         >
           <PanelRightOpen className="size-4" strokeWidth={1.75} aria-hidden /> Panellar
         </button>
@@ -93,7 +93,7 @@ export function SidePanels<T extends string>({
       <div
         aria-hidden
         onClick={() => onOpen(false)}
-        className={cn("absolute inset-0 z-30 bg-obsidian/30 transition-opacity", open ? "opacity-100" : "pointer-events-none opacity-0")}
+        className={cn("absolute inset-0 z-30 bg-[#2b2622]/15 transition-opacity", open ? "opacity-100" : "pointer-events-none opacity-0")}
       />
       <aside
         aria-label="Yon panel"
@@ -101,7 +101,7 @@ export function SidePanels<T extends string>({
         aria-hidden={!open}
         inert={!open}
         className={cn(
-          "absolute bottom-0 top-0 z-40 flex w-[min(380px,88%)] flex-col gap-3 bg-white p-3.5 text-ink shadow-[0_0_60px_rgba(0,0,0,.35)] transition-transform duration-200",
+          "absolute bottom-0 top-0 z-40 flex w-[min(380px,88%)] flex-col gap-3 bg-white p-3.5 text-ink shadow-[0_0_50px_rgba(43,38,34,.18)] transition-transform duration-200",
           side === "right" ? "right-0" : "left-0",
           open ? "translate-x-0" : side === "right" ? "translate-x-full" : "-translate-x-full",
         )}

@@ -125,7 +125,7 @@ export function Toolbar({
             type="button"
             onClick={onUndoAi}
             disabled={!canUndoAi}
-            className="min-h-11 w-12 rounded-[12px] py-1.5 text-[12px] font-bold leading-4 text-[#C7B6F2] hover:bg-ed-hover disabled:opacity-35"
+            className="min-h-11 w-12 rounded-[12px] py-1.5 text-[12px] font-bold leading-4 text-violet-2 hover:bg-violet-soft disabled:opacity-35"
             aria-label="Qaytarish: oxirgi AI o'zgarishini bekor qilish"
             title="Oxirgi AI o'zgarishini bekor qilish"
           >

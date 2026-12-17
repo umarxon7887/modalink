@@ -2,6 +2,10 @@
 
 ## 1-bosqich: muharrir qobig'i va studioga kirish joylari (2026-12-17, branch `eskiz-studio`)
 
+### Yangilanish: qora ranglarsiz (2026-12-17)
+
+Egasining fikri bo'yicha ("keskin qora ranglar kerak emas") muharrir qobig'i yorug' iliq ranglarga o'tkazildi: panellar `#FBF9F5`/oq, chiziq `#E6E1D8`, matn `#2B2622`. Tanlangan holatlar endi qora to'ldirma emas — `#EFEBE3` fon + yupqa chegara (kiyim kartalari terrakota tusida). AI bo'lmagan asosiy tugmalar ("Chizishni boshlash", "Portfolioga nashr", "Tanlov uchun ish yaratish") terrakota `#A55F43` (oq matn kontrasti uchun `#B76E50` dan biroz to'q). Studio sahifasidagi qora tanlov banneri terrakota tusiga o'tdi. Qoida `QURISH-TOPSHIRIQ.md` §0.3 da yangilandi, skrinshotlar qayta olindi. Rangi saqlangan joy: telefonning umumiy pastki menyusi (butun ilovaga tegishli, studio emas).
+
 ### Nima qilindi
 
 **Bitta muharrir, uchta rejim.** `/studio/[workId]` endi bitta qorong'u studio: **Eskiz · Lekalo · AI ko'rinish**. Rejim URL'da (`?mode=eskiz|lekalo|ai`, `&panel=mato`) va ishda (`works.last_mode`) saqlanadi. Rejim almashganda sahifa qayta yuklanmaydi (URL `replaceState` bilan yoziladi, `PageData` bu kalitlarda qayta so'rov yubormaydi).
@@ -11,6 +15,7 @@
 - **Eskiz**: hozircha mavjud `SketchCanvas` (qalam, o'chirg'ich, siluet shablonlari, yuklash), qalam o'lchami va shaffoflik slayderlari, "Qatlamlar" (hujjatdagi 4 qatlam, faqat ko'rish) va "Mato" paneli (3-bosqichgacha bo'sh holat). Tanlangan figura shabloni o'rnida hozircha kiyim siluyeti ko'rsatiladi.
 - **Lekalo**: bo'sh holat "Lekalo tez orada", asboblar ustunida kelajakdagi asboblar o'chirilgan holda.
 - Binafsha rang qobiq ichida faqat AI uchun (AI ko'rinish tugmasi, cho'tka/maska, Render). Ikonlar lucide, stroke 1.75.
+- (Dastlab qobiq qorong'u edi; yuqoridagi yangilanishga qarang.)
 
 **Ma'lumotlar.** `works.studio_doc jsonb` va `works.last_mode text` — `supabase/migrations/0008_studio_doc.sql`, local JSON store, `Work` turi, zod sxemalari (`StudioDocInput`, `CreateWorkInput`, `PatchWorkInput`). Yangi ish yaratilganda `newStudioDoc()` (`lib/studio/doc.ts`): varaq (A3/A4/cheksiz, sm), kiyim, figura shabloni, qatlamlar Figura (qulflangan) · Kontur · Rang · Detallar. `reference` (g'oya rasmi) faqat serverda o'rnatiladi — foydalanuvchiga tegishli versiyadan; mijoz yuborgan `reference` qabul qilinmaydi, rasm yo'li tashqariga chiqmaydi (har o'qishda imzolangan URL). Katalog kartalariga `studio_doc` yuborilmaydi.
 

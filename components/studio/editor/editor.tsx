@@ -536,7 +536,7 @@ export function Editor({
             aria-label={zen ? "Zen rejimidan chiqish" : "Zen rejimi"}
             title={zen ? "Zen rejimidan chiqish (Tab, F, Esc)" : "Zen rejimi (Tab yoki F)"}
             className={cn(
-              "absolute bottom-3 z-30 grid size-11 place-items-center rounded-full border border-ed-line bg-ed-panel text-ed-text shadow-[0_10px_30px_rgba(0,0,0,.25)] hover:bg-ed-hover",
+              "absolute bottom-3 z-30 grid size-11 place-items-center rounded-full border border-ed-line bg-ed-panel text-ed-text shadow-[0_8px_24px_rgba(43,38,34,.08)] hover:bg-ed-hover",
               toolSide === "left" ? "left-3" : "right-3",
             )}
             data-testid="zen-toggle"

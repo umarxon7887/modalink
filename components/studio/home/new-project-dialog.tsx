@@ -21,7 +21,7 @@ export const useNewProject = create<{ open: boolean; forOffer: string | null; sh
 const FIGURES: (CroquisFigure | "none")[] = ["none", "female", "male", "child"];
 const garmentIcon = (g: GarmentType) => `data:image/svg+xml;utf8,${encodeURIComponent(garmentSvg({ garment: g, colors: [] }, "sketch", 96))}`;
 
-function Choice({ on, onClick, children, className }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
+function Choice({ on, onClick, children, className, warm }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string; warm?: boolean }) {
   return (
     <button
       type="button"
@@ -30,7 +30,8 @@ function Choice({ on, onClick, children, className }: { on: boolean; onClick: ()
       onClick={onClick}
       className={cn(
         "flex min-h-11 items-center justify-center gap-2 rounded-[12px] border px-3 text-[13.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-        on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-ivory",
+        // selected = soft tint + thin border (no solid black); garment cards use the terracotta tint
+        on ? (warm ? "border-[1.5px] border-terracotta bg-terracotta-soft text-terracotta-2" : "border-[1.5px] border-ink/60 bg-ivory-2 text-ink") : "border-line bg-white text-ink hover:bg-ivory",
         className,
       )}
     >
@@ -91,7 +92,7 @@ function NewProjectForm({ forOffer, hide }: { forOffer: string | null; hide: () 
               <legend className="mb-2 text-[13px] font-bold">Kiyim turi</legend>
               <div role="radiogroup" aria-label="Kiyim turi" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {GARMENT_OPTIONS.map((g) => (
-                  <Choice key={g.value} on={garment === g.value} onClick={() => setGarment(g.value)} className="flex-col gap-0.5 py-2">
+                  <Choice key={g.value} on={garment === g.value} warm onClick={() => setGarment(g.value)} className="flex-col gap-0.5 py-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img alt="" src={garmentIcon(g.value)} className="size-10 rounded-[8px] bg-ivory" />
                     {g.uz}
@@ -127,7 +128,7 @@ function NewProjectForm({ forOffer, hide }: { forOffer: string | null; hide: () 
                 {(Object.keys(PAPERS) as PaperPreset[]).map((p) => (
                   <Choice key={p} on={paper === p} onClick={() => setPaper(p)} className="flex-col gap-0 py-2">
                     {PAPERS[p].label}
-                    <span className={cn("text-[11.5px] font-medium", paper === p ? "text-white/75" : "text-grey-1")}>
+                    <span className={cn("text-[11.5px] font-medium", "text-grey-1")}>
                       {p === "infinite" ? "chegarasiz" : `${PAPERS[p].w_cm}×${PAPERS[p].h_cm} sm`}
                     </span>
                   </Choice>
@@ -139,7 +140,7 @@ function NewProjectForm({ forOffer, hide }: { forOffer: string | null; hide: () 
               <Button type="button" variant="ghost" onClick={hide}>
                 Bekor qilish
               </Button>
-              <Button type="submit" variant="dark" size="lg" loading={busy}>
+              <Button type="submit" size="lg" loading={busy} className="border-transparent bg-studio-cta text-white hover:bg-studio-cta-hover">
                 {!busy && <PenLine className="size-4" strokeWidth={1.75} aria-hidden />}
                 Chizishni boshlash
               </Button>

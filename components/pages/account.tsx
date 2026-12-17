@@ -246,15 +246,15 @@ export function StudioPage() {
         return (
           <div className="page-rise flex flex-col gap-8">
             {contest && (
-              <section className="on-dark flex flex-wrap items-center justify-between gap-3 rounded-card bg-obsidian p-5 text-white" data-testid="contest-banner">
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-terracotta/30 bg-terracotta-soft p-5 text-ink" data-testid="contest-banner">
                 <div>
-                  <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#B9A6EC]">
+                  <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-terracotta-2">
                     <Trophy className="size-3.5" strokeWidth={1.8} aria-hidden /> Tanlov uchun ish
                   </p>
                   <p className="serif mt-1 text-[22px]">{contest.title_uz}</p>
-                  <p className="text-[12.5px] text-[#B5AFA6]">Yangi ish yarating — nashr qilganda tanlovga avtomatik topshiriladi.</p>
+                  <p className="text-[12.5px] text-grey-1">Yangi ish yarating — nashr qilganda tanlovga avtomatik topshiriladi.</p>
                 </div>
-                <NewWorkButton label="Tanlov uchun ish yaratish" forOffer={contest.id} />
+                <NewWorkButton label="Tanlov uchun ish yaratish" forOffer={contest.id} className="border-transparent bg-studio-cta text-white hover:bg-studio-cta-hover" variant="secondary" />
               </section>
             )}
             <HeroBanner image="/media/hero/studio.webp" className="min-h-[236px]">

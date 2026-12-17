@@ -79,7 +79,7 @@ export function TopBar({
           v{version}
         </span>
         <span className="hidden shrink-0 items-center gap-1 text-[12.5px] text-ed-muted md:inline-flex" role="status" aria-live="polite">
-          {saving ? <LoaderCircle className="size-3.5 animate-spin" strokeWidth={2} aria-hidden /> : <Check className="size-3.5 text-[#8FC1A4]" strokeWidth={2.4} aria-hidden />}
+          {saving ? <LoaderCircle className="size-3.5 animate-spin" strokeWidth={2} aria-hidden /> : <Check className="size-3.5 text-sage" strokeWidth={2.4} aria-hidden />}
           {saving ? "Saqlanmoqda…" : status === "published" ? "Nashr qilingan" : "Saqlandi"}
         </span>
       </div>
@@ -94,7 +94,7 @@ export function TopBar({
             onClick={() => onMode(m)}
             className={cn(
               "h-10 whitespace-nowrap rounded-[10px] px-3 text-[13.5px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-ed-text sm:px-4",
-              mode === m ? (m === "ai" ? "bg-violet text-white" : "bg-ed-text text-obsidian") : "text-ed-muted hover:text-ed-text",
+              mode === m ? (m === "ai" ? "bg-violet text-white" : "border-[1.5px] border-ed-text/60 bg-ed-hover text-ed-text") : "border-[1.5px] border-transparent text-ed-muted hover:text-ed-text",
             )}
           >
             {MODE_LABELS[m]}
@@ -190,7 +190,7 @@ export function TopBar({
           disabled={!canPublish}
           aria-label="Portfolioga nashr"
           title={canPublish ? "Portfolioga nashr" : "Avval AI ko'rinish rejimida render qiling"}
-          className="ml-1 inline-flex h-11 items-center gap-1.5 rounded-[12px] bg-ed-text px-3 text-[13.5px] font-bold text-obsidian hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 xl:px-4"
+          className="ml-1 inline-flex h-11 items-center gap-1.5 rounded-[12px] bg-studio-cta px-3 text-[13.5px] font-bold text-white hover:bg-studio-cta-hover disabled:cursor-not-allowed disabled:opacity-40 xl:px-4"
         >
           <Upload className="size-4" strokeWidth={SW} aria-hidden />
           <span className="hidden xl:inline">Portfolioga nashr</span>

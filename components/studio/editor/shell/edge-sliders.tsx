@@ -10,11 +10,11 @@ export function EdgeSliders({ side }: { side: "left" | "right" }) {
   const { penSize, penOpacity, set } = useEditor();
   return (
     <div
-      className={cn("absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-3 rounded-[16px] border border-ed-line bg-ed-panel/95 px-1 py-3 text-ed-text shadow-[0_10px_30px_rgba(0,0,0,.25)]", side === "left" ? "left-3" : "right-3")}
+      className={cn("absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-3 rounded-[16px] border border-ed-line bg-ed-panel/95 px-1 py-3 text-ed-text shadow-[0_8px_24px_rgba(43,38,34,.08)]", side === "left" ? "left-3" : "right-3")}
       data-testid="edge-sliders"
     >
       <span className="grid size-6 place-items-center" aria-hidden>
-        <span className="rounded-full bg-ed-text" style={{ width: Math.max(3, Math.min(22, penSize)), height: Math.max(3, Math.min(22, penSize)) }} />
+        <span className="rounded-full bg-ed-text/80" style={{ width: Math.max(3, Math.min(22, penSize)), height: Math.max(3, Math.min(22, penSize)) }} />
       </span>
       <input type="range" className="ed-vslider h-36" aria-label="Qalam o'lchami" min={1} max={40} value={penSize} onChange={(e) => set({ penSize: Number(e.target.value) })} />
       <span className="text-[11px] font-bold tabular-nums">{penSize}</span>

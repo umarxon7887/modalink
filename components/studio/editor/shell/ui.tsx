@@ -35,12 +35,13 @@ export const EdButton = forwardRef<
       aria-pressed={active === undefined ? undefined : active}
       className={cn(
         "grid size-11 shrink-0 place-items-center rounded-[12px] text-ed-text transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ed-text disabled:cursor-not-allowed disabled:opacity-35",
+        // selected = soft warm tint + thin ink border, never a solid dark fill
         active
           ? tone === "ai"
-            ? "bg-violet text-white"
-            : "bg-ed-text text-obsidian"
+            ? "border-[1.5px] border-violet/60 bg-violet-soft text-violet-2"
+            : "border-[1.5px] border-ed-text/60 bg-ed-hover text-ed-text"
           : tone === "ai"
-            ? "text-[#C7B6F2] hover:bg-ed-hover"
+            ? "text-violet-2 hover:bg-violet-soft"
             : "hover:bg-ed-hover",
         className,
       )}
@@ -81,7 +82,7 @@ export function Popover({
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div ref={ref} role="menu" aria-label={label} className={cn("absolute z-50 rounded-[14px] border border-ed-line bg-ed-panel p-1.5 text-ed-text shadow-[0_18px_40px_rgba(0,0,0,.45)]", className)}>
+    <div ref={ref} role="menu" aria-label={label} className={cn("absolute z-50 rounded-[14px] border border-ed-line bg-ed-panel p-1.5 text-ed-text shadow-[0_14px_36px_rgba(43,38,34,.14)]", className)}>
       {children}
     </div>
   );
