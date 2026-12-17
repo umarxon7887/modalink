@@ -206,3 +206,47 @@ test("tablet: 1024×1366 and 1366×1024 — drawer panels, 44 px targets, touch-
   await a11y(page);
   expect(errors).toEqual([]);
 });
+
+test("goya: attach an own work from 'Mening ishlarim' → AI variants → 'Ishga saqlash' adds a version to that work", async ({ page }) => {
+  const errors = guard(page);
+  await designer(page, "Biriktiruvchi Dizayner", "biriktiruvchi");
+  // a work with a picture …
+  await page.getByRole("button", { name: "AI render", exact: true }).click();
+  await page.waitForURL(/\?mode=ai$/);
+  const workId = page.url().match(/studio\/([0-9a-f-]{36})/)![1];
+  await page.locator("[data-testid=sketch-panel] canvas").first().waitFor();
+  await page.getByTestId("sketch-input").setInputFiles(SKETCH);
+  await expect(page.getByText("Eskiz saqlandi")).toBeVisible();
+  await page.getByLabel("Ish nomi").fill("Mening ko'ylagim");
+  await expect.poll(async () => (await (await page.request.get(`/api/works/${workId}`)).json()).work.title).toBe("Mening ko'ylagim");
+  // … and one without
+  await page.request.post("/api/works", { data: { title: "Bo'sh ish" } });
+
+  await page.goto("/studio/goya");
+  await page.getByRole("button", { name: "Mening ishlarim" }).click();
+  await expect(page.getByRole("button", { name: /Bo'sh ish — rasm yo'q/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Mening ko'ylagim — biriktirish" }).click();
+  const chips = page.getByRole("list", { name: "Biriktirilgan ishlar" });
+  await expect(chips).toContainText("Mening ko'ylagim");
+  await expect(page.getByLabel("G'oyangiz")).toHaveAttribute("placeholder", /^Bu ishga qanday o'zgartirish/);
+  await expect(page.getByText("Natija ishingizga yangi versiya sifatida saqlanadi")).toBeVisible();
+  await a11y(page);
+  await page.getByLabel("G'oyangiz").fill("yenglarini uzun qil, adras matodan qil");
+  await page.getByRole("button", { name: "G'oya yaratish · 3 render" }).click();
+
+  await page.waitForURL(/\/studio\/goya\?work=/);
+  await expect(page.getByTestId("bubble-attachments")).toContainText("Mening ko'ylagim");
+  const before = (await (await page.request.get(`/api/works/${workId}`)).json()).work.versions.length;
+  await page.getByRole("button", { name: "“Mening ko'ylagim” ishiga saqlash" }).click();
+  await expect(page.getByText("“Mening ko'ylagim” ishiga yangi versiya sifatida saqlandi")).toBeVisible();
+  const after = (await (await page.request.get(`/api/works/${workId}`)).json()).work;
+  expect(after.versions.length).toBe(before + 1);
+  const current = after.versions.find((v: { id: string }) => v.id === after.current_version_id);
+  expect(current.kind).toBe("edit");
+  expect(current.params.adopted_from).toBeTruthy();
+  // the work's history in the studio shows it
+  await page.goto(`/studio/${workId}?mode=ai`);
+  await page.getByRole("tab", { name: "Tarix" }).click();
+  await expect(page.getByRole("list", { name: "Versiyalar tarixi" }).getByRole("listitem")).toHaveCount(before + 1);
+  expect(errors).toEqual([]);
+});

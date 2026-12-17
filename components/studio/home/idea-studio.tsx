@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Bookmark, Check, ChevronDown, Dices, Heart, Layers,
@@ -20,7 +20,8 @@ import { apiFetch } from "@/lib/api-client";
 import { patchWork, postJson } from "@/lib/editor/api";
 import { garmentSvg, type GarmentType } from "@/lib/demo-art/garment";
 import { categories, palettes, type Idea } from "@/lib/ideas";
-import type { WorkDetailDTO, VersionDTO } from "@/lib/data/types";
+import type { WorkCardDTO, WorkDetailDTO, VersionDTO } from "@/lib/data/types";
+import { promptCopy, toggleAttachment, NO_IMAGE_HINT, type AttachedRef, type Attachment } from "@/lib/studio/attachments";
 import { studioHref } from "@/lib/studio/doc";
 import { cn } from "@/lib/utils";
 
@@ -130,6 +131,14 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
   const [menu, setMenu] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [attached, setAttached] = useState<Attachment[]>([]);
+  const copy = promptCopy(attached.length);
+  const toggleAttach = (item: Attachment) => {
+    const next = toggleAttachment(attached, item);
+    setAttached(next.list);
+    if (next.error) toast.info(next.error);
+    else if (next.list.length > attached.length) document.getElementById("idea")?.focus();
+  };
   const router = useRouter();
   const qc = useQueryClient();
   const brief = [
@@ -148,11 +157,11 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
   }
 
   async function generate() {
-    if (!brief) return setError("G'oyangizni yozing, biror variantni tanlang yoki “Meni hayratlantir”ni bosing.");
+    if (!brief) return setError(attached.length ? "Biriktirilgan ishga qanday o'zgartirish kiritishni yozing." : "G'oyangizni yozing, biror variantni tanlang yoki “Meni hayratlantir”ni bosing.");
     setBusy(true);
     setError("");
     try {
-      const { work, warning_uz } = await postJson<Result>("/api/ai/ideas", { brief });
+      const { work, warning_uz } = await postJson<Result>("/api/ai/ideas", { brief, ...(attached.length ? { attach: attached.map(a => ({ workId: a.id })) } : {}) });
       if (warning_uz) toast.info(warning_uz);
       void qc.invalidateQueries({ queryKey: ["page", "header"] });
       void qc.invalidateQueries({ queryKey: ["page", "studio"] });
@@ -184,13 +193,26 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
           "relative mt-7 min-w-0 rounded-[20px] border border-white bg-white p-2.5 text-left shadow-[0_1px_0_var(--color-line),0_24px_60px_-24px_rgb(63_42_107/0.33),0_6px_18px_-8px_rgb(0_0_0/0.1)] transition-shadow sm:p-3",
           "focus-within:border-violet-line focus-within:shadow-[0_0_0_4px_var(--color-violet-soft),0_24px_60px_-24px_rgb(63_42_107/0.4)]",
           busy && "animate-[glow_2s_ease-in-out_infinite]")}>
+          {attached.length > 0 && (
+            <ul aria-label="Biriktirilgan ishlar" className="mb-1.5 flex flex-wrap gap-1.5 px-1 pt-0.5">
+              {attached.map(a => (
+                <li key={a.id} className="inline-flex max-w-[240px] items-center gap-2 rounded-[12px] border border-terracotta/40 bg-terracotta-soft py-1 pl-1 pr-1.5 text-[12.5px] font-semibold text-ink">
+                  {a.image_url && <Media src={a.image_url} alt="" className="size-8 shrink-0 rounded-[8px]" sizes="32px" />}
+                  <span className="truncate">{a.title}</span>
+                  <button type="button" onClick={() => toggleAttach(a)} aria-label={a.title + " biriktirmasini olib tashlash"} className="grid size-6 shrink-0 place-items-center rounded-full text-grey-1 hover:bg-white hover:text-ink">
+                    <X aria-hidden strokeWidth={SW} className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <textarea id="idea" aria-label="G'oyangiz" maxLength={800} rows={2} value={prompt}
             onChange={e => { setPrompt(e.target.value); setError(""); }}
             onKeyDown={e => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void generate(); }
             }}
             className="block max-h-44 min-h-[56px] w-full resize-none px-1.5 py-1 text-[16px] leading-[1.55] [field-sizing:content] focus-visible:outline-none! placeholder:text-grey-2"
-            placeholder="Masalan: adras matosidan bahorgi uzun ko‘ylak, keng yenglar va belbog‘…" />
+            placeholder={copy.placeholder} />
 
           {extra.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5 px-1">
@@ -245,7 +267,7 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
               className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[12.5px] font-bold text-violet-2 transition-colors hover:bg-violet-soft">
               <Dices aria-hidden strokeWidth={SW} className="size-4" /><span className="hidden sm:inline">Meni hayratlantir</span>
             </button>
-            <span className="ml-auto hidden text-[11.5px] font-semibold text-grey-2 md:inline">Ctrl ↵</span>
+            <span className="ml-auto hidden text-[11.5px] font-semibold text-grey-1 md:inline">Ctrl ↵</span>
             <button type="button" onClick={generate} aria-label="G'oya yaratish · 3 render" title="G‘oya yaratish (Ctrl + Enter) · 3 render"
               className="ml-auto inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-violet text-white shadow-[0_8px_18px_-6px_rgb(118_84_196/0.67)] transition hover:bg-violet-2 disabled:cursor-wait md:ml-1">
               {busy ? <LoaderCircle aria-hidden strokeWidth={2} className="size-5 animate-spin" /> : <ArrowUp aria-hidden strokeWidth={2.2} className="size-5" />}
@@ -254,7 +276,7 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
           {error && <p role="alert" className="px-2 pt-3 text-[13px] text-danger-text">{error}</p>}
         </fieldset>
         <p role="status" className="mt-3 text-[12.5px] font-medium text-grey-1">
-          {busy ? <span className="inline-flex items-center gap-1.5 text-violet-2"><Spark className="size-3.5" />Uchta g‘oya tayyorlanmoqda…</span> : "Uchala variant qoralamaga birga saqlanadi"}
+          {busy ? <span className="inline-flex items-center gap-1.5 text-violet-2"><Spark className="size-3.5" />{attached.length ? "Ishingiz asosida variantlar tayyorlanmoqda…" : "Uchta g‘oya tayyorlanmoqda…"}</span> : copy.hint}
         </p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -273,7 +295,7 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
             {([["inspiration", "Ilhom uchun"], ["saved", `Saqlangan g‘oyalar · ${drafts.length}`], ["works", "Mening ishlarim"]] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
                 className={cn("whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors",
-                  tab === id ? "bg-obsidian text-white" : "text-grey-1 hover:text-ink")}>
+                  tab === id ? "bg-white text-ink shadow-[0_0_0_1.5px_rgb(23_23_23/0.45)]" : "text-grey-1 hover:text-ink")}>
                 {label}
               </button>
             ))}
@@ -312,28 +334,59 @@ function Home({ drafts }: Pick<PageDataOf<"ideas">, "drafts">) {
             ))}
           </div>
         )}
-        {tab === "saved" && (drafts.length ? (
-          <div className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-            {drafts.map(d => (
-              <Link key={d.id} href={workUrl(d.id)} className="flex min-w-0 items-center gap-3 rounded-xl border border-line p-3.5 text-sm font-semibold transition-colors hover:border-violet-line hover:bg-violet-soft">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-soft text-violet"><Bookmark aria-hidden strokeWidth={SW} className="size-4" /></span>
-                <span className="truncate">{d.title}</span>
-                <ArrowRight aria-hidden strokeWidth={SW} className="ml-auto size-4 shrink-0 text-grey-2" />
-              </Link>
-            ))}
-          </div>
-        ) : <p className="py-8 text-center text-sm text-grey-1">Yaratgan g‘oyalaringiz shu yerda saqlanadi.</p>)}
-        {tab === "works" && (
+        {(tab === "saved" || tab === "works") && (
           <PageData name="studio">
-            {({ works }) => works.length ? (
-              <div className="grid max-h-96 gap-x-5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-                {works.map(work => <WorkCard key={work.id} work={work} href={studioHref(work)} compact />)}
-              </div>
-            ) : <p className="py-8 text-center text-sm text-grey-1">Hozircha ishlaringiz yo‘q.</p>}
+            {({ works }) => {
+              const byId = new Map(works.map(w => [w.id, w]));
+              const list = tab === "saved"
+                ? drafts.map(d => ({ work: byId.get(d.id) ?? null, id: d.id, title: d.title, kind: "idea" as const, href: workUrl(d.id) }))
+                : works.filter(w => !drafts.some(d => d.id === w.id)).map(w => ({ work: w, id: w.id, title: w.title, kind: "work" as const, href: studioHref(w) }));
+              if (!list.length) return <p className="py-8 text-center text-sm text-grey-1">{tab === "saved" ? "Yaratgan g‘oyalaringiz shu yerda saqlanadi." : "Hozircha ishlaringiz yo‘q."}</p>;
+              return (
+                <>
+                  <p className="mb-3 text-[12.5px] text-grey-1">Ishni bosing — u yuqoridagi so‘rovga biriktiriladi (3 tagacha). AI shu ishni o‘zgartiradi.</p>
+                  <ul aria-label={tab === "saved" ? "Saqlangan g‘oyalar" : "Mening ishlarim"} className="grid max-h-[420px] grid-cols-2 gap-3 overflow-y-auto p-0.5 @min-[660px]:grid-cols-4">
+                    {list.map(item => (
+                      <AttachCard key={item.id} {...item} disabled={busy}
+                        on={attached.some(a => a.id === item.id)}
+                        onToggle={() => toggleAttach({ id: item.id, title: item.title, image_url: item.work?.cover_url ?? null, kind: item.kind })} />
+                    ))}
+                  </ul>
+                </>
+              );
+            }}
           </PageData>
         )}
       </section>
     </div>
+  );
+}
+
+/** A work (or saved idea) in the goya home: click attaches it to the prompt; the corner arrow opens it. */
+function AttachCard({ work, title, href, on, onToggle, disabled }: {
+  work: WorkCardDTO | null; id: string; title: string; kind: "work" | "idea"; href: string; on: boolean; onToggle: () => void; disabled: boolean;
+}) {
+  const image = work?.cover_url ?? null;
+  return (
+    <li className="relative min-w-0">
+      <button type="button" disabled={disabled || !image} aria-pressed={on} onClick={onToggle}
+        title={image ? (on ? "Biriktirmani olib tashlash" : "So‘rovga biriktirish") : NO_IMAGE_HINT}
+        aria-label={image ? title + (on ? " — biriktirilgan" : " — biriktirish") : title + " — rasm yo'q. " + NO_IMAGE_HINT}
+        className={cn("group block w-full rounded-[14px] p-1.5 text-left transition-colors disabled:cursor-not-allowed",
+          on ? "bg-terracotta-soft shadow-[0_0_0_1.5px_var(--color-terracotta)]" : "shadow-[0_0_0_1px_var(--color-line)] hover:bg-ivory")}>
+        {image
+          ? <Media src={image} alt="" className="aspect-[4/3] rounded-[10px]" sizes="(min-width: 960px) 20vw, 45vw" />
+          : <span className="grid aspect-[4/3] place-items-center rounded-[10px] bg-ivory-2 text-[12.5px] font-semibold text-grey-1">Rasm yo‘q</span>}
+        <span className="mt-1.5 flex items-center gap-1.5 px-1 pb-0.5">
+          {on && <Check aria-hidden strokeWidth={2.4} className="size-3.5 shrink-0 text-terracotta-2" />}
+          <span className="truncate text-[13px] font-semibold">{title}</span>
+        </span>
+      </button>
+      <Link href={href} aria-label={title + " — studioda ochish"} title="Studioda ochish"
+        className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-white/95 text-ink shadow-sm hover:bg-white">
+        <ArrowUpRight aria-hidden strokeWidth={SW} className="size-4" />
+      </Link>
+    </li>
   );
 }
 
@@ -450,6 +503,17 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [selected?.id, pending]);
 
+  const refs = (selected?.params.attached as AttachedRef[] | undefined) ?? [];
+
+  /** "Ishga saqlash": the variant becomes a new version of the attached work (first one). */
+  function adopt(v: Concept, ref = refs[0]) {
+    if (!ref) return;
+    return run("adopt", async () => {
+      await postJson("/api/works/" + ref.work_id + "/adopt", { version_id: v.id });
+      toast.success(`“${ref.title}” ishiga yangi versiya sifatida saqlandi`);
+    });
+  }
+
   async function run(action: string, fn: () => Promise<void>) {
     if (busy) return false;
     setBusy(action);
@@ -543,7 +607,13 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
           <Button size="sm" variant="secondary" loading={busy === "save"} disabled={!!busy} onClick={() => save("save")}>
             {busy !== "save" && <Bookmark aria-hidden strokeWidth={SW} className="size-4" />}<span className="hidden sm:inline">Ishlarimga saqlash</span>
           </Button>
-          <Button size="sm" variant="dark" loading={busy === "draw"} disabled={!!busy} onClick={() => draw()} aria-label="Qo'lda chizishda davom etish">
+          {refs[0] && (
+            <Button size="sm" variant="secondary" loading={busy === "adopt"} disabled={!!busy} onClick={() => adopt(selected)} aria-label={"“" + refs[0].title + "” ishiga saqlash"}
+              className="border-terracotta/50 bg-terracotta-soft text-terracotta-2 hover:bg-terracotta-soft">
+              {busy !== "adopt" && <Bookmark aria-hidden strokeWidth={SW} className="size-4" />}<span className="hidden sm:inline">Ishga saqlash</span>
+            </Button>
+          )}
+          <Button size="sm" variant="secondary" loading={busy === "draw"} disabled={!!busy} onClick={() => draw()} aria-label="Qo'lda chizishda davom etish" className="border-transparent bg-studio-cta text-white hover:border-transparent hover:bg-studio-cta-hover">
             {busy !== "draw" && <PenLine aria-hidden strokeWidth={SW} className="size-4" />}<span className="hidden sm:inline">Qo&apos;lda chizishda davom etish</span>
           </Button>
           <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => save("editor")} aria-label="Studioda tahrirlash">
@@ -565,12 +635,12 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
               const show = sibling ? v === chain[0] : true;
               return (
                 <div key={v.id} className="space-y-4">
-                  {show && <UserBubble text={brief.text} tags={brief.tags} />}
+                  {show && <UserBubble text={brief.text} tags={brief.tags} attached={(v.params.attached as AttachedRef[] | undefined) ?? []} />}
                   {show && (
                     <AiMessage steps={sibling
                       ? [["Brief tahlil qilindi", brief.tags.slice(0, 3).join(" · ") || "matn bo‘yicha"], ["Palitra tanlandi", v.params.idea.colors.length + " rang"], [roots.length + " ta render tayyor", ""]]
                       : [["O‘zgarishlar qo‘llandi", ""], ["Yangi versiya · " + label(v), ""]]}>
-                      {sibling ? "Brief tushunarli. Uchta yo‘nalish tayyorladim, birini tanlab rivojlantiring." : v.params.idea.description}
+                      {sibling ? (v.params.attached ? "Ishingiz asosida uchta variant tayyorladim. Yoqqanini “Ishga saqlash” bilan ishingizga yangi versiya qiling." : "Brief tushunarli. Uchta yo‘nalish tayyorladim, birini tanlab rivojlantiring.") : v.params.idea.description}
                       {sibling && (
                         <div className="mt-2 grid grid-cols-[repeat(3,72px)] gap-1.5">
                           {roots.map(r => (
@@ -625,7 +695,7 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
                 placeholder={busy === "edit" ? "AI ishlayapti, biroz kuting…" : "Nimani o‘zgartiramiz? Masalan, rangini zumradga almashtir…"}
                 className="block max-h-36 min-h-11 w-full resize-none px-1 text-[14px] leading-6 [field-sizing:content] focus-visible:outline-none! placeholder:text-grey-2" />
               <div className="mt-1 flex items-center gap-2">
-                <span className="truncate text-[11.5px] text-grey-2">{demo ? "Demo: rang, mato, yeng, cho‘ntak, belbog‘" : "1 render · Ctrl ↵"}</span>
+                <span className="truncate text-[11.5px] text-grey-1">{demo ? "Demo: rang, mato, yeng, cho‘ntak, belbog‘" : "1 render · Ctrl ↵"}</span>
                 <button type="button" onClick={() => void revise()} disabled={!instruction.trim()} aria-label="Yangi versiya yaratish · 1 render"
                   className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-violet text-white transition hover:bg-violet-2 disabled:bg-line-2">
                   {busy === "edit" ? <LoaderCircle aria-hidden strokeWidth={2} className="size-4 animate-spin" /> : <ArrowUp aria-hidden strokeWidth={2.2} className="size-4" />}
@@ -644,7 +714,7 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
               <div role="group" aria-label="Ko‘rinish" className="inline-flex rounded-[12px] bg-white/80 p-0.5 shadow-[0_0_0_1px_var(--color-line)]">
                 {([[false, `Hammasi · ${versions.length}`], [true, `Sevimlilar · ${starred}`]] as const).map(([fav, text]) => (
                   <button key={text} type="button" aria-pressed={favorites === fav} onClick={() => setFavorites(fav)}
-                    className={cn("inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[12.5px] font-semibold", favorites === fav ? "bg-obsidian text-white" : "text-grey-1 hover:text-ink")}>
+                    className={cn("inline-flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-[12.5px] font-semibold", favorites === fav ? "bg-ivory-2 text-ink shadow-[0_0_0_1.5px_rgb(23_23_23/0.45)]" : "text-grey-1 hover:text-ink")}>
                     {fav && <Heart aria-hidden strokeWidth={SW} className="size-3.5" />}{text}
                   </button>
                 ))}
@@ -683,9 +753,16 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
                       <Heart aria-hidden strokeWidth={SW} className={cn("size-[18px]", v.is_starred && "fill-violet text-violet")} />
                     </button>
                     <div className={cn("absolute inset-x-0 bottom-3 flex justify-center transition-opacity", on ? "opacity-100" : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100")}>
-                      <div className="flex gap-0.5 rounded-[12px] bg-obsidian/90 p-1 text-[12px] font-bold text-white backdrop-blur">
-                        <button type="button" onClick={() => setPreview(v)} aria-label="Kattalashtirish" title="Kattalashtirish" className="grid size-8 place-items-center rounded-[9px] hover:bg-white/10"><Maximize2 aria-hidden strokeWidth={SW} className="size-4" /></button>
-                        <button type="button" disabled={!!busy} onClick={() => save("editor", v)} aria-label="Studioda tahrirlash" title="Studioda tahrirlash" className="grid size-8 place-items-center rounded-[9px] hover:bg-white/10"><PenLine aria-hidden strokeWidth={SW} className="size-4" /></button>
+                      <div className="flex gap-0.5 rounded-[12px] bg-white/95 p-1 text-[12px] font-bold text-ink shadow-[0_0_0_1px_var(--color-line),0_8px_20px_-10px_rgb(0_0_0/0.3)] backdrop-blur">
+                        <button type="button" onClick={() => setPreview(v)} aria-label="Kattalashtirish" title="Kattalashtirish" className="grid size-8 place-items-center rounded-[9px] hover:bg-ivory"><Maximize2 aria-hidden strokeWidth={SW} className="size-4" /></button>
+                        {v.params.attached ? (
+                          <>
+                            <button type="button" disabled={!!busy} onClick={() => adopt(v, (v.params.attached as AttachedRef[])[0])} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 hover:bg-ivory"><Bookmark aria-hidden strokeWidth={SW} className="size-3.5" />Ishga saqlash</button>
+                            <Link href={"/studio/" + (v.params.attached as AttachedRef[])[0].work_id + "?mode=ai"} aria-label="Studioda ochish" title="Studioda ochish" className="grid size-8 place-items-center rounded-[9px] hover:bg-ivory"><PenLine aria-hidden strokeWidth={SW} className="size-4" /></Link>
+                          </>
+                        ) : (
+                          <button type="button" disabled={!!busy} onClick={() => save("editor", v)} aria-label="Studioda tahrirlash" title="Studioda tahrirlash" className="grid size-8 place-items-center rounded-[9px] hover:bg-ivory"><PenLine aria-hidden strokeWidth={SW} className="size-4" /></button>
+                        )}
                         <button type="button" disabled={!!busy} onClick={() => { select(v.id); document.getElementById("changes")?.focus(); }} className="inline-flex h-8 items-center gap-1.5 rounded-[9px] bg-violet px-3 hover:bg-violet-2"><Spark spin={false} className="size-3.5" />Rivojlantirish</button>
                       </div>
                     </div>
@@ -723,10 +800,15 @@ function Workspace({ initial, demo, drafts }: { initial: WorkDetailDTO; demo: bo
   );
 }
 
-function UserBubble({ text, tags }: { text: string; tags: string[] }) {
-  if (!text && !tags.length) return null;
+function UserBubble({ text, tags, attached = [] }: { text: string; tags: string[]; attached?: AttachedRef[] }) {
+  if (!text && !tags.length && !attached.length) return null;
   return (
     <div className="ml-auto w-fit max-w-[88%] rounded-[16px] rounded-br-[4px] border border-line bg-ivory px-3.5 py-2.5 text-[13.5px]">
+      {attached.length > 0 && (
+        <ul aria-label="Biriktirilgan ishlar" className="mb-2 flex flex-wrap gap-1.5" data-testid="bubble-attachments">
+          {attached.map(a => <AttachedThumb key={a.version_id} item={a} />)}
+        </ul>
+      )}
       {text && <p className="whitespace-pre-line wrap-anywhere">{text}</p>}
       {tags.length > 0 && (
         <div className={cn("flex flex-wrap gap-1", text && "mt-2")}>
@@ -734,6 +816,22 @@ function UserBubble({ text, tags }: { text: string; tags: string[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** The attached work's picture, read from the owner's work (signed URLs are not stored in version params). */
+function AttachedThumb({ item }: { item: AttachedRef }) {
+  const { data } = useQuery({
+    queryKey: ["work", item.work_id],
+    queryFn: async () => (await (await apiFetch("/api/works/" + item.work_id)).json()).work as WorkDetailDTO,
+    staleTime: 60_000,
+  });
+  const url = data?.versions.find(v => v.id === item.version_id)?.image_url ?? data?.cover_url ?? null;
+  return (
+    <li className="inline-flex max-w-[200px] items-center gap-1.5 rounded-[10px] border border-terracotta/40 bg-terracotta-soft py-0.5 pl-0.5 pr-2 text-[12px] font-semibold">
+      {url ? <Media src={url} alt="" className="size-7 shrink-0 rounded-[7px]" sizes="28px" /> : <span className="size-7 shrink-0 rounded-[7px] bg-white" />}
+      <span className="truncate">{item.title}</span>
+    </li>
   );
 }
 
@@ -753,7 +851,7 @@ function AiMessage({ steps, live, children }: { steps: [string, string][]; live?
                   ? <LoaderCircle aria-hidden strokeWidth={2} className="size-3.5 animate-spin text-violet" />
                   : <Check aria-hidden strokeWidth={2.4} className="size-3.5 text-sage" />}
                 <span>{text}</span>
-                {meta && <span className="ml-auto truncate pl-2 text-[11.5px] text-grey-2">{meta}</span>}
+                {meta && <span className="ml-auto truncate pl-2 text-[11.5px] text-grey-1">{meta}</span>}
               </li>
             );
           })}

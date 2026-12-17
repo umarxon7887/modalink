@@ -59,3 +59,12 @@ Qayta olish: `ESKIZ_SCREENS=1 npx playwright test e2e/99-eskiz-screens.spec.ts -
 ### 2-bosqich qayerdan boshlanadi
 
 `components/studio/editor/sketch-canvas.tsx` ni `perfect-freehand` asosidagi yangi canvas bilan almashtirish: `studio_doc.layers[].strokes` ga yozish (reducer + undo/redo steki), `Layer` → Konva `Layer`, croquis SVG'lar `lib/demo-art/croquis/*`, qatlamlar panelini tahrirlanadigan qilish (`shell/mode-panels.tsx` → `LayersPanel`), `studio_doc` avtosaqlash (`PATCH /api/works/[id]`, 3 s debounce — API va zod sxemasi tayyor), planshet imo-ishoralari (2/3 barmoq, pinch/aylantirish, uzoq bosish, stilus + palm rejection) — `canvas-area` allaqachon `touch-action: none`. Chekka slayderlar (`useEditor.penSize/penOpacity`) yangi cho'tkalarga ulanadi.
+
+## Qo'shimcha: AI g'oyada o'z ishini promptga biriktirish (2026-12-17)
+
+`/studio/goya` bosh sahifasida "Mening ishlarim" va "Saqlangan g'oyalar" tablarida karta bosilsa, ish so'rov qutisiga biriktiriladi (miniatyura + nom + ×, 3 tagacha). Kartaning burchagidagi strelka ishni studioda ochadi. Rasmi yo'q ishlar ("Rasm yo'q") biriktirilmaydi — "Avval studioda eskiz chizing". Biriktirma bo'lsa placeholder "Bu ishga qanday o'zgartirish kiritamiz? …", izoh "Natija ishingizga yangi versiya sifatida saqlanadi".
+
+- Yuborilganda mavjud g'oya workspace'i ochiladi (chapda suhbat, o'ngda variantlar); foydalanuvchi xabarida biriktirilgan ish(lar) ko'rinadi. AI ishning joriy rasmini referens qilib oladi (`POST /api/ai/ideas` — `attach: [{workId}]`; haqiqiy rejimda fal edit modeli, siluet saqlanadi; DEMO_MODE'da demo variantlar). Kredit — boshqa AI generatsiyalar kabi, variant boshiga 1.
+- Har variantda "Ishga saqlash" (`POST /api/works/[id]/adopt` — variant shu ishga yangi `edit` versiya bo'lib qo'shiladi va joriy bo'ladi, ish tarixida ko'rinadi; faqat shu ishdan yaratilgan variant qabul qilinadi) va "Studioda ochish". Keyingi xabarlar biriktirma kontekstini saqlaydi (`params.attached`).
+- Tablarning faol holati va variant asboblar paneli endi qora emas (yumshoq och fon, yupqa chegara); "Qo'lda chizishda davom etish" terrakota.
+- Testlar: `tests/attachments.test.ts` (qo'shish/olib tashlash, rasmsiz ish, 3 ta chegara, matn almashishi), e2e `01-eskiz-studio.spec.ts` — ish biriktirish → yuborish → variantni ishga versiya qilib saqlash → studio tarixida ko'rinadi.
